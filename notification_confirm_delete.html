@@ -1,0 +1,817 @@
+{#{% extends "admin/dashboard.html" %}#}
+{#{% block content %}#}
+{#<h3><i class="fas fa-campground mr-2"></i>{% if object %}Edit{% else %}New{% endif %} Camp</h3>#}
+{#<div class="card">#}
+{#    <div class="card-body">#}
+{#        <form method="post">#}
+{#            {% csrf_token %}#}
+{#            {% for field in form %}#}
+{#                <div class="form-group">#}
+{#                    {{ field.label_tag }}#}
+{#                    {{ field }}#}
+{#                    {% if field.help_text %}<small class="form-text text-muted">{{ field.help_text }}</small>{% endif %}#}
+{#                    {{ field.errors }}#}
+{#                </div>#}
+{#            {% endfor %}#}
+{#            <input type="hidden" name="_admin" value="1">#}
+{#            <button class="btn btn-success" type="submit">Save</button>#}
+{#            <a href="{% url 'admin_camp_list' %}" class="btn btn-secondary">Cancel</a>#}
+{#        </form>#}
+{#    </div>#}
+{#</div>#}
+{#{% endblock %}#}
+
+
+{% extends "admin/dashboard.html" %}
+{% block content %}
+<style>
+    /* Premium form styling */
+    .form-container {
+        min-height: calc(100vh - 200px);
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        padding: 2rem;
+        margin: -1.5rem;
+        position: relative;
+        overflow: hidden;
+    }
+
+    /* Animated background pattern */
+    .form-container::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        right: -50%;
+        width: 200%;
+        height: 200%;
+        background: radial-gradient(circle, rgba(255,255,255,0.1) 1px, transparent 1px);
+        background-size: 50px 50px;
+        animation: movePattern 30s linear infinite;
+        pointer-events: none;
+    }
+
+    @keyframes movePattern {
+        0% { transform: translate(0, 0) rotate(0deg); }
+        100% { transform: translate(50px, 50px) rotate(10deg); }
+    }
+
+    /* Floating elements */
+    .floating-shapes {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        pointer-events: none;
+    }
+
+    .shape {
+        position: absolute;
+        background: rgba(255, 255, 255, 0.03);
+        border-radius: 50%;
+        animation: float 20s infinite;
+    }
+
+    .shape-1 {
+        width: 300px;
+        height: 300px;
+        top: -150px;
+        right: -150px;
+        animation-delay: 0s;
+    }
+
+    .shape-2 {
+        width: 200px;
+        height: 200px;
+        bottom: -100px;
+        left: -100px;
+        animation-delay: -5s;
+    }
+
+    .shape-3 {
+        width: 150px;
+        height: 150px;
+        bottom: 50%;
+        right: 10%;
+        animation-delay: -10s;
+    }
+
+    @keyframes float {
+        0%, 100% { transform: translate(0, 0) scale(1); }
+        25% { transform: translate(50px, 50px) scale(1.1); }
+        50% { transform: translate(100px, -50px) scale(0.9); }
+        75% { transform: translate(-50px, 100px) scale(1.05); }
+    }
+
+    /* Main card styling */
+    .premium-card {
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(20px);
+        border: none;
+        border-radius: 40px;
+        box-shadow: 0 30px 80px rgba(0, 0, 0, 0.3);
+        overflow: hidden;
+        animation: slideUp 0.6s ease-out;
+        position: relative;
+        z-index: 10;
+    }
+
+    @keyframes slideUp {
+        from {
+            opacity: 0;
+            transform: translateY(50px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    /* Card header */
+    .card-header-premium {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        padding: 2rem 2.5rem;
+        border: none;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .card-header-premium::after {
+        content: '🏕️';
+        position: absolute;
+        right: 30px;
+        top: 50%;
+        transform: translateY(-50%);
+        font-size: 5rem;
+        opacity: 0.1;
+        filter: drop-shadow(0 10px 10px rgba(0,0,0,0.2));
+    }
+
+    .header-title {
+        color: white;
+        font-size: 2.5rem;
+        font-weight: 700;
+        margin: 0;
+        text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        position: relative;
+        z-index: 2;
+    }
+
+    .header-subtitle {
+        color: rgba(255,255,255,0.9);
+        margin-top: 0.5rem;
+        font-size: 1.1rem;
+        position: relative;
+        z-index: 2;
+    }
+
+    /* Form body */
+    .premium-form-body {
+        padding: 2.5rem;
+    }
+
+    /* Form field styling */
+    .form-field {
+        margin-bottom: 2rem;
+        animation: fadeIn 0.5s ease-out forwards;
+        opacity: 0;
+    }
+
+    .form-field:nth-child(1) { animation-delay: 0.1s; }
+    .form-field:nth-child(2) { animation-delay: 0.2s; }
+    .form-field:nth-child(3) { animation-delay: 0.3s; }
+    .form-field:nth-child(4) { animation-delay: 0.4s; }
+    .form-field:nth-child(5) { animation-delay: 0.5s; }
+
+    @keyframes fadeIn {
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+    }
+
+    .field-label {
+        font-weight: 600;
+        color: #2d3748;
+        margin-bottom: 0.5rem;
+        font-size: 1rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .field-label i {
+        color: #667eea;
+        margin-right: 8px;
+        width: 20px;
+    }
+
+    .premium-input {
+        width: 100%;
+        padding: 1rem 1.2rem;
+        border: 2px solid #e2e8f0;
+        border-radius: 20px;
+        font-size: 1rem;
+        transition: all 0.3s ease;
+        background: white;
+    }
+
+    .premium-input:focus {
+        border-color: #667eea;
+        box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+        outline: none;
+        transform: translateY(-2px);
+    }
+
+    .premium-input:hover {
+        border-color: #764ba2;
+    }
+
+    /* Select field styling */
+    select.premium-input {
+        appearance: none;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23667eea' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 1.2rem center;
+        background-size: 1.2rem;
+        padding-right: 3rem;
+    }
+
+    /* Textarea styling */
+    textarea.premium-input {
+        min-height: 120px;
+        resize: vertical;
+    }
+
+    /* Help text */
+    .help-text {
+        display: block;
+        margin-top: 0.5rem;
+        font-size: 0.85rem;
+        color: #718096;
+        padding-left: 0.5rem;
+        border-left: 2px solid #e2e8f0;
+    }
+
+    /* Error styling */
+    .error-list {
+        list-style: none;
+        padding: 0;
+        margin: 0.5rem 0 0;
+    }
+
+    .error-list li {
+        color: #e53e3e;
+        font-size: 0.85rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.5rem 1rem;
+        background: rgba(229, 62, 62, 0.1);
+        border-radius: 10px;
+        margin-top: 0.5rem;
+    }
+
+    .error-list li::before {
+        content: '⚠️';
+        font-size: 0.9rem;
+    }
+
+    /* Action buttons */
+    .form-actions {
+        display: flex;
+        gap: 1rem;
+        margin-top: 2.5rem;
+        padding-top: 1.5rem;
+        border-top: 2px dashed #e2e8f0;
+    }
+
+    .btn-premium-save {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border: none;
+        padding: 1rem 2.5rem;
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: white;
+        border-radius: 50px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.8rem;
+        box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+        position: relative;
+        overflow: hidden;
+    }
+
+    .btn-premium-save::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+        transition: left 0.5s ease;
+    }
+
+    .btn-premium-save:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 15px 40px rgba(102, 126, 234, 0.6);
+    }
+
+    .btn-premium-save:hover::before {
+        left: 100%;
+    }
+
+    .btn-premium-cancel {
+        background: transparent;
+        border: 2px solid #cbd5e0;
+        padding: 1rem 2.5rem;
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: #4a5568;
+        border-radius: 50px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.8rem;
+        text-decoration: none;
+    }
+
+    .btn-premium-cancel:hover {
+        background: #f7fafc;
+        border-color: #a0aec0;
+        transform: translateY(-3px);
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        color: #2d3748;
+    }
+
+    /* Breadcrumb */
+    .premium-breadcrumb {
+        background: transparent;
+        padding: 1rem 0;
+        margin-bottom: 1.5rem;
+        position: relative;
+        z-index: 20;
+    }
+
+    .premium-breadcrumb .breadcrumb-item {
+        color: rgba(255,255,255,0.8);
+    }
+
+    .premium-breadcrumb .breadcrumb-item a {
+        color: white;
+        text-decoration: none;
+        transition: all 0.3s ease;
+    }
+
+    .premium-breadcrumb .breadcrumb-item a:hover {
+        color: white;
+        text-decoration: underline;
+        opacity: 0.9;
+    }
+
+    .premium-breadcrumb .breadcrumb-item.active {
+        color: white;
+        font-weight: 600;
+    }
+
+    .premium-breadcrumb .breadcrumb-item + .breadcrumb-item::before {
+        color: rgba(255,255,255,0.5);
+    }
+
+    /* Progress indicator */
+    .form-progress {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        margin-bottom: 2rem;
+        padding: 1rem;
+        background: rgba(255,255,255,0.1);
+        border-radius: 50px;
+        backdrop-filter: blur(10px);
+    }
+
+    .progress-step {
+        flex: 1;
+        height: 4px;
+        background: rgba(255,255,255,0.2);
+        border-radius: 2px;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .progress-step.active::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        height: 100%;
+        width: 100%;
+        background: linear-gradient(90deg, #667eea, #764ba2);
+        animation: loading 1.5s ease infinite;
+    }
+
+    @keyframes loading {
+        0% { transform: translateX(-100%); }
+        100% { transform: translateX(100%); }
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 768px) {
+        .card-header-premium {
+            padding: 1.5rem;
+        }
+
+        .header-title {
+            font-size: 1.8rem;
+        }
+
+        .premium-form-body {
+            padding: 1.5rem;
+        }
+
+        .form-actions {
+            flex-direction: column;
+        }
+
+        .btn-premium-save,
+        .btn-premium-cancel {
+            width: 100%;
+            justify-content: center;
+        }
+
+        .card-header-premium::after {
+            font-size: 3rem;
+            right: 15px;
+        }
+    }
+</style>
+
+<div class="form-container">
+    <!-- Animated background shapes -->
+    <div class="floating-shapes">
+        <div class="shape shape-1"></div>
+        <div class="shape shape-2"></div>
+        <div class="shape shape-3"></div>
+    </div>
+
+    <div class="container-fluid px-4 position-relative" style="z-index: 20;">
+        <!-- Enhanced breadcrumb -->
+        <nav aria-label="breadcrumb" class="premium-breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item">
+                    <a href="{% url 'admin_dashboard' %}">
+                        <i class="fas fa-home me-1"></i>Dashboard
+                    </a>
+                </li>
+                <li class="breadcrumb-item">
+                    <a href="{% url 'admin_camp_list' %}">
+                        <i class="fas fa-campground me-1"></i>Camps
+                    </a>
+                </li>
+                <li class="breadcrumb-item active" aria-current="page">
+                    <i class="fas {% if object %}fa-edit{% else %}fa-plus-circle{% endif %} me-1"></i>
+                    {% if object %}Edit Camp{% else %}Create New Camp{% endif %}
+                </li>
+            </ol>
+        </nav>
+
+        <!-- Progress indicator for new camps -->
+        {% if not object %}
+        <div class="form-progress">
+            <div class="progress-step active"></div>
+            <div class="progress-step"></div>
+            <div class="progress-step"></div>
+            <div class="progress-step"></div>
+        </div>
+        {% endif %}
+
+        <!-- Main form card -->
+        <div class="row justify-content-center">
+            <div class="col-lg-10 col-xl-8">
+                <div class="premium-card">
+                    <!-- Card header -->
+                    <div class="card-header-premium">
+                        <h1 class="header-title">
+                            <i class="fas {% if object %}fa-edit{% else %}fa-plus-circle{% endif %} me-3"></i>
+                            {% if object %}Edit Camp{% else %}Create New Camp{% endif %}
+                        </h1>
+                        <p class="header-subtitle">
+                            {% if object %}
+                                Update the details of your camp below
+                            {% else %}
+                                Fill in the details to create a new camping experience
+                            {% endif %}
+                        </p>
+                    </div>
+
+                    <!-- Form body -->
+                    <div class="premium-form-body">
+                        <form method="post" id="campForm">
+                            {% csrf_token %}
+
+                            {% for field in form %}
+                            <div class="form-field">
+                                <label for="{{ field.id_for_label }}" class="field-label">
+                                    {% if field.name == 'name' %}
+                                        <i class="fas fa-tag"></i>
+                                    {% elif field.name == 'description' %}
+                                        <i class="fas fa-align-left"></i>
+                                    {% elif field.name == 'location' %}
+                                        <i class="fas fa-map-marker-alt"></i>
+                                    {% elif field.name == 'start_date' %}
+                                        <i class="fas fa-calendar-alt"></i>
+                                    {% elif field.name == 'end_date' %}
+                                        <i class="fas fa-calendar-check"></i>
+                                    {% elif field.name == 'price' %}
+                                        <i class="fas fa-tag"></i>
+                                    {% elif field.name == 'capacity' %}
+                                        <i class="fas fa-users"></i>
+                                    {% elif field.name == 'status' %}
+                                        <i class="fas fa-toggle-on"></i>
+                                    {% elif field.name == 'category' %}
+                                        <i class="fas fa-folder"></i>
+                                    {% else %}
+                                        <i class="fas fa-pencil-alt"></i>
+                                    {% endif %}
+                                    {{ field.label }}
+                                </label>
+
+                                {% if field.field.widget.input_type == 'checkbox' %}
+                                    <div class="form-check form-switch">
+                                        {{ field }}
+                                        <label class="form-check-label" for="{{ field.id_for_label }}">Active</label>
+                                    </div>
+                                {% elif field.field.widget.input_type == 'radio' %}
+                                    <div class="d-flex gap-3">
+                                        {% for radio in field %}
+                                            <div class="form-check">
+                                                {{ radio.tag }}
+                                                <label class="form-check-label" for="{{ radio.id_for_label }}">
+                                                    {{ radio.choice_label }}
+                                                </label>
+                                            </div>
+                                        {% endfor %}
+                                    </div>
+                                {% elif field.field.widget.input_type == 'file' %}
+                                    <div class="custom-file-upload">
+                                        {{ field }}
+                                        <label for="{{ field.id_for_label }}" class="file-label">
+                                            <i class="fas fa-upload me-2"></i>
+                                            Choose file
+                                        </label>
+                                    </div>
+                                {% elif field.field.widget.input_type == 'select' %}
+                                    {{ field }}
+                                {% else %}
+                                    {{ field }}
+                                {% endif %}
+
+                                {% if field.help_text %}
+                                <small class="help-text">
+                                    <i class="fas fa-info-circle me-1"></i>
+                                    {{ field.help_text }}
+                                </small>
+                                {% endif %}
+
+                                {% if field.errors %}
+                                <ul class="error-list">
+                                    {% for error in field.errors %}
+                                    <li>{{ error }}</li>
+                                    {% endfor %}
+                                </ul>
+                                {% endif %}
+                            </div>
+
+                            <!-- Add separator for visual grouping -->
+                            {% if forloop.counter == 3 and not forloop.last %}
+                            <div class="my-4 position-relative">
+                                <hr class="border-2 border-top border-light">
+                                <span class="position-absolute top-50 start-50 translate-middle px-3 bg-white text-muted small">
+                                    <i class="fas fa-clock me-1"></i>Timing Information
+                                </span>
+                            </div>
+                            {% endif %}
+
+                            {% endfor %}
+
+                            <!-- Hidden admin field (preserved) -->
+                            <input type="hidden" name="_admin" value="1">
+
+                            <!-- Action buttons -->
+                            <div class="form-actions">
+                                <button type="submit" class="btn-premium-save">
+                                    <i class="fas {% if object %}fa-save{% else %}fa-plus-circle{% endif %}"></i>
+                                    {% if object %}Save Changes{% else %}Create Camp{% endif %}
+                                </button>
+                                <a href="{% url 'admin_camp_list' %}" class="btn-premium-cancel">
+                                    <i class="fas fa-times-circle"></i>
+                                    Cancel
+                                </a>
+                            </div>
+                        </form>
+
+                        <!-- Additional info -->
+                        <div class="mt-4 text-center">
+                            <small class="text-muted">
+                                <i class="fas fa-shield-alt me-1"></i>
+                                All fields marked with * are required
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Font Awesome (add if not already included) -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+
+<!-- Add JavaScript for enhanced interactivity -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Add custom classes to form inputs
+    const formInputs = document.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=file]), select, textarea');
+    formInputs.forEach(input => {
+        if (input.type !== 'hidden' && input.type !== 'submit' && input.type !== 'button') {
+            input.classList.add('premium-input');
+        }
+    });
+
+    // Add file upload enhancement
+    const fileInputs = document.querySelectorAll('input[type=file]');
+    fileInputs.forEach(input => {
+        input.addEventListener('change', function(e) {
+            const fileName = e.target.files[0]?.name || 'Choose file';
+            const label = this.nextElementSibling;
+            if (label && label.classList.contains('file-label')) {
+                label.innerHTML = `<i class="fas fa-check me-2"></i>${fileName}`;
+            }
+        });
+    });
+
+    // Add character counter for textareas
+    const textareas = document.querySelectorAll('textarea');
+    textareas.forEach(textarea => {
+        const maxLength = textarea.getAttribute('maxlength');
+        if (maxLength) {
+            const counter = document.createElement('small');
+            counter.className = 'help-text text-end d-block mt-1';
+            counter.innerHTML = `<i class="fas fa-keyboard me-1"></i><span>0</span>/${maxLength}`;
+            textarea.parentNode.appendChild(counter);
+
+            const counterSpan = counter.querySelector('span');
+            textarea.addEventListener('input', function() {
+                counterSpan.textContent = this.value.length;
+            });
+        }
+    });
+
+    // Auto-resize textareas
+    textareas.forEach(textarea => {
+        textarea.addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = (this.scrollHeight) + 'px';
+        });
+    });
+
+    // Form validation enhancement
+    const form = document.getElementById('campForm');
+    form.addEventListener('submit', function(e) {
+        const requiredFields = document.querySelectorAll('[required]');
+        let hasError = false;
+
+        requiredFields.forEach(field => {
+            if (!field.value) {
+                field.classList.add('is-invalid');
+                hasError = true;
+
+                // Create or update error message
+                let errorDiv = field.parentNode.querySelector('.field-error');
+                if (!errorDiv) {
+                    errorDiv = document.createElement('div');
+                    errorDiv.className = 'error-list';
+                    errorDiv.innerHTML = '<li>This field is required</li>';
+                    field.parentNode.appendChild(errorDiv);
+                }
+            }
+        });
+
+        if (hasError) {
+            e.preventDefault();
+            // Scroll to first error
+            const firstError = document.querySelector('.is-invalid');
+            if (firstError) {
+                firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        }
+    });
+
+    // Remove error styling on input
+    form.querySelectorAll('input, select, textarea').forEach(field => {
+        field.addEventListener('input', function() {
+            this.classList.remove('is-invalid');
+            const errorDiv = this.parentNode.querySelector('.error-list');
+            if (errorDiv && errorDiv.classList.contains('field-error')) {
+                errorDiv.remove();
+            }
+        });
+    });
+});
+</script>
+
+<!-- Additional custom styles -->
+<style>
+    /* Custom file upload styling */
+    .custom-file-upload {
+        position: relative;
+        width: 100%;
+    }
+
+    .custom-file-upload input[type=file] {
+        position: absolute;
+        width: 0.1px;
+        height: 0.1px;
+        opacity: 0;
+        overflow: hidden;
+        z-index: -1;
+    }
+
+    .file-label {
+        display: inline-block;
+        padding: 1rem 2rem;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 50px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        box-shadow: 0 5px 20px rgba(102, 126, 234, 0.3);
+    }
+
+    .file-label:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 30px rgba(102, 126, 234, 0.5);
+    }
+
+    /* Checkbox and radio styling */
+    .form-check-input:checked {
+        background-color: #667eea;
+        border-color: #667eea;
+    }
+
+    /* Date input styling */
+    input[type=date].premium-input {
+        min-height: 3.5rem;
+        color-scheme: light;
+    }
+
+    /* Number input styling */
+    input[type=number].premium-input {
+        -moz-appearance: textfield;
+    }
+
+    input[type=number].premium-input::-webkit-outer-spin-button,
+    input[type=number].premium-input::-webkit-inner-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+    }
+
+    /* Success button variation */
+    .btn-premium-save-success {
+        background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+        box-shadow: 0 10px 30px rgba(72, 187, 120, 0.4);
+    }
+
+    .btn-premium-save-success:hover {
+        box-shadow: 0 15px 40px rgba(72, 187, 120, 0.6);
+    }
+
+    /* Loading state */
+    .btn-premium-save.loading {
+        pointer-events: none;
+        opacity: 0.7;
+    }
+
+    .btn-premium-save.loading i {
+        animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+    }
+
+    /* Invalid input styling */
+    .is-invalid {
+        border-color: #e53e3e !important;
+        box-shadow: 0 0 0 4px rgba(229, 62, 62, 0.1) !important;
+    }
+</style>
+{% endblock %}

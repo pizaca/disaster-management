@@ -1,0 +1,102 @@
+from django.test import TestCase
+from django.urls import reverse
+from django.contrib.auth.models import User
+
+
+class SimpleViewsTest(TestCase):
+    def test_login_page_loads(self):
+        response = self.client.get(reverse('login'))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Login')
+
+    def test_register_page_loads(self):
+        response = self.client.get(reverse('register'))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Register')
+
+    def test_dashboard_redirects_when_not_logged_in(self):
+        response = self.client.get(reverse('user_dashboard'))
+        self.assertEqual(response.status_code, 302)
+
+    def test_registration_and_login(self):
+        # submit registration including profile information
+        post_data = {
+            'username': 'testuser',
+            'email': 'test@example.com',
+            'phone': '1234567890',
+            'pin': '4321',
+            'post': 'Tester',
+            'place': 'Testville',
+            'password1': 'mypassword123',
+            'password2': 'mypassword123'
+        }
+        response = self.client.post(reverse('register'), post_data)
+        self.assertEqual(response.status_code, 302)  # redirected to login on success
+        self.assertTrue(User.objects.filter(username='testuser').exists())
+        user = User.objects.get(username='testuser')
+        self.assertEqual(user.email, 'test@example.com')
+        # profile should have been created with same details
+        from .models import UserProfile
+        profile = UserProfile.objects.get(login=user)
+        self.assertEqual(profile.email, 'test@example.com')
+        self.assertEqual(profile.phone, '1234567890')
+        self.assertEqual(profile.pin, '4321')
+        self.assertEqual(profile.post, 'Tester')
+        self.assertEqual(profile.place, 'Testville')
+        # confirm login works
+        login = self.client.login(username='testuser', password='mypassword123')
+        self.assertTrue(login)
+
+    def test_rescue_missing_access(self):
+        # normal user should be forbidden
+        user = User.objects.create_user(username='normal', password='pwd')
+        self.client.login(username='normal', password='pwd')
+        resp = self.client.get(reverse('rescue_missing_list'))
+        self.assertEqual(resp.status_code, 302)  # redirected to login or forbidden
+        self.client.logout()
+        # rescue team user should be allowed
+        rescue = User.objects.create_user(username='rescue1', password='pwd')
+        from .models import RescueTeam
+        RescueTeam.objects.create(login=rescue, name='Team A')
+        self.client.login(username='rescue1', password='pwd')
+        resp = self.client.get(reverse('rescue_missing_list'))
+        self.assertEqual(resp.status_code, 200)
+        # if no missing persons exist, page should show message
+        self.assertContains(resp, 'No records found')
+
+    def test_rescue_can_update_status(self):
+        # create a rescue team and an emergency request assigned to them
+        rescue = User.objects.create_user(username='rescue2', password='pwd')
+        from .models import RescueTeam, EmergencyRequest, EmergencyAssign, UserProfile
+        rt = RescueTeam.objects.create(login=rescue, name='Team B')
+        # need a user profile to attach request
+        user = User.objects.create_user(username='up', password='pwd')
+        profile = UserProfile.objects.create(login=user, name='Up')
+        req = EmergencyRequest.objects.create(date='today', place_name='X', details='help', status='Pending', user=profile)
+        assign = EmergencyAssign.objects.create(emergency_request=req, rescue_team=rt)
+        self.client.login(username='rescue2', password='pwd')
+        # get the form page
+        resp = self.client.get(reverse('rescue_update_status', args=[assign.id]))
+        self.assertEqual(resp.status_code, 200)
+        # verify dropdown present
+        self.assertContains(resp, '<select', html=False)
+        # post new valid status
+        resp2 = self.client.post(reverse('rescue_update_status', args=[assign.id]), {'status': 'Resolved'})
+        self.assertEqual(resp2.status_code, 302)
+        req.refresh_from_db()
+        self.assertEqual(req.status, 'Resolved')
+
+    def test_rescue_can_add_missing_person(self):
+        rescue = User.objects.create_user(username='resc3', password='pwd')
+        from .models import RescueTeam, UserProfile
+        RescueTeam.objects.create(login=rescue, name='Team C')
+        self.client.login(username='resc3', password='pwd')
+        # GET form
+        resp = self.client.get(reverse('missing_add'))
+        self.assertEqual(resp.status_code, 200)
+        # submit new record
+        post = {'name': 'John Doe', 'missing_date': '2026-02-25', 'age': '30', 'gender': 'male', 'details': 'Lost'}
+        resp2 = self.client.post(reverse('missing_add'), post)
+        self.assertEqual(resp2.status_code, 302)
+        from .models import MissingPerson
+        self.assertTrue(MissingPerson.objects.filter(name='John Doe').exists())

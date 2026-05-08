@@ -1,0 +1,353 @@
+{#{% extends "admin/dashboard.html" %}#}
+{#{% block content %}#}
+{#<div class="card">#}
+{#    <div class="card-body">#}
+{#        <h3>Confirm deletion</h3>#}
+{#        <p>Are you sure you want to delete "{{ object }}"?</p>#}
+{#        <form method="post">#}
+{#            {% csrf_token %}#}
+{#            <button class="btn btn-danger" type="submit">Yes, delete</button>#}
+{#            <a href="{% url 'admin_camp_list' %}" class="btn btn-secondary">Cancel</a>#}
+{#        </form>#}
+{#    </div>#}
+{#</div>#}
+{#<a href="{% url 'admin_dashboard' %}" class="btn btn-secondary mt-3">Back to Dashboard</a>#}
+{#{% endblock %}#}
+
+
+{% extends "admin/dashboard.html" %}
+{% block content %}
+<style>
+    /* Custom styles for premium look */
+    .delete-container {
+        min-height: calc(100vh - 200px);
+        display: flex;
+        align-items: center;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        padding: 2rem;
+        margin: -1.5rem;
+    }
+
+    .delete-card {
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(10px);
+        border: none;
+        border-radius: 30px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        animation: slideIn 0.5s ease-out;
+    }
+
+    @keyframes slideIn {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .warning-icon {
+        width: 120px;
+        height: 120px;
+        margin: 0 auto 1.5rem;
+        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 10px 30px rgba(245, 87, 108, 0.4);
+        animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+        0% {
+            box-shadow: 0 10px 30px rgba(245, 87, 108, 0.4);
+        }
+        50% {
+            box-shadow: 0 10px 50px rgba(245, 87, 108, 0.8);
+        }
+        100% {
+            box-shadow: 0 10px 30px rgba(245, 87, 108, 0.4);
+        }
+    }
+
+    .warning-icon i {
+        font-size: 4rem;
+        color: white;
+    }
+
+    .object-preview {
+        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        border-radius: 20px;
+        padding: 2rem;
+        margin: 2rem 0;
+        border-left: 5px solid #f5576c;
+        transform: scale(1);
+        transition: all 0.3s ease;
+    }
+
+    .object-preview:hover {
+        transform: scale(1.02);
+        box-shadow: 0 15px 40px rgba(0, 0, 0, 0.15);
+    }
+
+    .preview-label {
+        font-size: 0.9rem;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+        color: #6c757d;
+        margin-bottom: 0.5rem;
+    }
+
+    .preview-value {
+        font-size: 2.5rem;
+        font-weight: 800;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        margin: 0;
+        line-height: 1.2;
+    }
+
+    .preview-details {
+        color: #495057;
+        font-size: 1rem;
+        margin-top: 1rem;
+        padding-top: 1rem;
+        border-top: 1px dashed rgba(0, 0, 0, 0.1);
+    }
+
+    .delete-btn {
+        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        border: none;
+        padding: 1rem 3rem;
+        font-size: 1.2rem;
+        font-weight: 600;
+        letter-spacing: 1px;
+        border-radius: 50px;
+        box-shadow: 0 10px 30px rgba(245, 87, 108, 0.4);
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .delete-btn::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+        transition: left 0.5s ease;
+    }
+
+    .delete-btn:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 15px 40px rgba(245, 87, 108, 0.6);
+    }
+
+    .delete-btn:hover::before {
+        left: 100%;
+    }
+
+    .cancel-btn {
+        background: transparent;
+        border: 2px solid #6c757d;
+        padding: 1rem 3rem;
+        font-size: 1.2rem;
+        font-weight: 600;
+        border-radius: 50px;
+        color: #6c757d;
+        transition: all 0.3s ease;
+    }
+
+    .cancel-btn:hover {
+        background: #6c757d;
+        color: white;
+        transform: translateY(-3px);
+        box-shadow: 0 10px 30px rgba(108, 117, 125, 0.4);
+    }
+
+    .dashboard-link {
+        display: inline-block;
+        margin-top: 2rem;
+        color: white;
+        text-decoration: none;
+        font-size: 1.1rem;
+        padding: 0.8rem 2rem;
+        border-radius: 50px;
+        background: rgba(255, 255, 255, 0.2);
+        backdrop-filter: blur(5px);
+        transition: all 0.3s ease;
+    }
+
+    .dashboard-link:hover {
+        background: rgba(255, 255, 255, 0.3);
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    .floating-elements {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        z-index: 0;
+        pointer-events: none;
+    }
+
+    .floating-elements span {
+        position: absolute;
+        display: block;
+        width: 20px;
+        height: 20px;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 50%;
+        animation: float 6s linear infinite;
+    }
+
+    @keyframes float {
+        0% {
+            transform: translateY(100vh) scale(0);
+            opacity: 1;
+        }
+        100% {
+            transform: translateY(-100vh) scale(1);
+            opacity: 0;
+        }
+    }
+</style>
+
+<div class="delete-container position-relative">
+    <!-- Floating background elements -->
+    <div class="floating-elements">
+        <span style="left: 10%; animation-delay: 0s;"></span>
+        <span style="left: 30%; animation-delay: 2s;"></span>
+        <span style="left: 50%; animation-delay: 1s;"></span>
+        <span style="left: 70%; animation-delay: 3s;"></span>
+        <span style="left: 90%; animation-delay: 4s;"></span>
+    </div>
+
+    <div class="container position-relative" style="z-index: 1;">
+        <!-- Elegant breadcrumb -->
+        <nav aria-label="breadcrumb" class="mb-4">
+            <ol class="breadcrumb bg-transparent p-3">
+                <li class="breadcrumb-item">
+                    <a href="{% url 'admin_dashboard' %}" class="text-white text-decoration-none opacity-75 hover-opacity-100">
+                        <i class="bi bi-house-door-fill me-1"></i>Dashboard
+                    </a>
+                </li>
+                <li class="breadcrumb-item">
+                    <a href="{% url 'admin_camp_list' %}" class="text-white text-decoration-none opacity-75 hover-opacity-100">
+                        <i class="bi bi-calendar-event me-1"></i>Camps
+                    </a>
+                </li>
+                <li class="breadcrumb-item active text-white" aria-current="page">
+                    <i class="bi bi-exclamation-triangle-fill me-1"></i>Delete Confirmation
+                </li>
+            </ol>
+        </nav>
+
+        <div class="row justify-content-center">
+            <div class="col-lg-8 col-xl-6">
+                <!-- Main confirmation card -->
+                <div class="card delete-card">
+                    <div class="card-body p-5 text-center">
+                        <!-- Animated warning icon -->
+                        <div class="warning-icon">
+                            <i class="bi bi-exclamation-triangle-fill"></i>
+                        </div>
+
+                        <h2 class="display-6 fw-bold mb-3" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">
+                            Confirm Deletion
+                        </h2>
+
+                        <p class="text-muted mb-4">This action is permanent and cannot be reversed</p>
+
+                        <!-- Object preview with animation -->
+                        <div class="object-preview">
+                            <div class="preview-label">
+                                <i class="bi bi-calendar-event-fill me-2 text-danger"></i>
+                                You are about to delete
+                            </div>
+                            <h3 class="preview-value">{{ object }}</h3>
+
+                            {% if object.description %}
+                            <div class="preview-details">
+                                <i class="bi bi-info-circle-fill me-2 text-primary"></i>
+                                {{ object.description }}
+                            </div>
+                            {% endif %}
+
+                            {% if object.date %}
+                            <div class="mt-2 small text-muted">
+                                <i class="bi bi-clock me-1"></i>
+                                Created: {{ object.date|date:"F j, Y" }}
+                            </div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Warning badges -->
+                        <div class="d-flex justify-content-center gap-2 mb-4">
+                            <span class="badge bg-danger bg-opacity-10 text-danger px-3 py-2 rounded-pill">
+                                <i class="bi bi-database-slash me-1"></i>Data will be lost
+                            </span>
+                            <span class="badge bg-warning bg-opacity-10 text-warning px-3 py-2 rounded-pill">
+                                <i class="bi bi-arrow-counterclockwise me-1"></i>Cannot undo
+                            </span>
+                        </div>
+
+                        <!-- Action form (preserved functionality) -->
+                        <form method="post" class="d-flex flex-column flex-sm-row justify-content-center gap-3">
+                            {% csrf_token %}
+                            <button type="submit" class="delete-btn">
+                                <i class="bi bi-trash-fill me-2"></i>
+                                Yes, Delete Permanently
+                            </button>
+                            <a href="{% url 'admin_camp_list' %}" class="cancel-btn">
+                                <i class="bi bi-x-circle me-2"></i>
+                                No, Cancel
+                            </a>
+                        </form>
+
+                        <!-- Additional info -->
+                        <div class="mt-4 pt-3 border-top">
+                            <p class="small text-muted mb-0">
+                                <i class="bi bi-shield-fill-exclamation me-1"></i>
+                                All associated records and history will be permanently removed from the system.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Back to dashboard link (preserved) -->
+                <div class="text-center">
+                    <a href="{% url 'admin_dashboard' %}" class="dashboard-link">
+                        <i class="bi bi-arrow-left me-2"></i>
+                        Return to Dashboard
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bootstrap Icons -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+<!-- Add smooth hover opacity -->
+<style>
+    .hover-opacity-100:hover {
+        opacity: 1 !important;
+    }
+    .opacity-75 {
+        opacity: 0.75;
+    }
+</style>
+{% endblock %}

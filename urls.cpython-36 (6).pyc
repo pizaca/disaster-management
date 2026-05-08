@@ -1,0 +1,101 @@
+from django.contrib.auth.models import User
+from django.db import models
+
+# Create your models here.
+
+class EmergencyContact(models.Model):
+    name = models.CharField(max_length=100)
+    contact = models.CharField(max_length=100)
+
+    def __str__(self):
+        return self.name
+
+
+class DisasterType(models.Model):
+    name = models.CharField(max_length=100)
+    description = models.CharField(max_length=1000)
+
+    def __str__(self):
+        return self.name
+
+
+class Checklist(models.Model):
+    title = models.CharField(max_length=100)
+    disaster_type = models.ForeignKey(DisasterType, on_delete=models.CASCADE)
+
+    def __str__(self):
+        return self.title
+
+
+class RescueTeam(models.Model):
+    name = models.CharField(max_length=100)
+    email = models.CharField(max_length=100)
+    phone = models.CharField(max_length=20)
+    login = models.ForeignKey(User, on_delete=models.CASCADE)
+
+    def __str__(self):
+        return self.name
+
+
+class UserProfile(models.Model):
+    name = models.CharField(max_length=100)
+    email = models.CharField(max_length=100)
+    phone = models.CharField(max_length=20)
+    pin = models.CharField(max_length=20)
+    post = models.CharField(max_length=100)
+    place = models.CharField(max_length=100)
+    login = models.ForeignKey(User, on_delete=models.CASCADE)
+
+    def __str__(self):
+        return self.name
+
+
+class EmergencyRequest(models.Model):
+    date = models.CharField(max_length=100)
+    place_name = models.CharField(max_length=100)
+    details = models.CharField(max_length=20)
+    status = models.CharField(max_length=100)
+    user = models.ForeignKey(UserProfile, on_delete=models.CASCADE)
+
+    def __str__(self):
+        return f"Request {self.id} - {self.place_name}"
+
+
+class EmergencyAssign(models.Model):
+    emergency_request = models.ForeignKey(EmergencyRequest, on_delete=models.CASCADE)
+    rescue_team = models.ForeignKey(RescueTeam, on_delete=models.CASCADE)
+
+    def __str__(self):
+        return f"{self.emergency_request} -> {self.rescue_team}"
+
+
+class Camp(models.Model):
+    name = models.CharField(max_length=600)
+    placename = models.CharField(max_length=30)
+    opening_date = models.CharField(max_length=30)
+    contact = models.CharField(max_length=30)
+
+    def __str__(self):
+        return self.name
+
+
+class Notification(models.Model):
+    date = models.CharField(max_length=100)
+    title = models.CharField(max_length=100)
+    content = models.CharField(max_length=1000)
+
+    def __str__(self):
+        return self.title
+
+
+class MissingPerson(models.Model):
+    missing_date = models.CharField(max_length=100)
+    name = models.CharField(max_length=100)
+    age = models.CharField(max_length=20)
+    gender = models.CharField(max_length=100)
+    image = models.CharField(max_length=100)
+    details = models.CharField(max_length=100)
+    user = models.ForeignKey(UserProfile, on_delete=models.CASCADE)
+
+    def __str__(self):
+        return self.name

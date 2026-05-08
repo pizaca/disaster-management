@@ -1,0 +1,1046 @@
+{#{% extends "admin/dashboard.html" %}#}
+{#{% block content %}#}
+{#<h3><i class="fas fa-campground mr-2"></i>Camp Details</h3>#}
+{#<div class="card">#}
+{#    <div class="card-body">#}
+{#        <table class="table table-bordered mb-0">#}
+{#            <tr><th>Name</th><td>{{ object.name }}</td></tr>#}
+{#            <tr><th>Place</th><td>{{ object.placename }}</td></tr>#}
+{#            <tr><th>Opening date</th><td>{{ object.opening_date }}</td></tr>#}
+{#            <tr><th>Contact</th><td>{{ object.contact }}</td></tr>#}
+{#        </table>#}
+{#        <a href="{% url 'admin_camp_edit' object.pk %}" class="btn btn-primary mt-3">Edit</a>#}
+{#        <a href="{% url 'admin_camp_list' %}" class="btn btn-secondary mt-3">Back</a>#}
+{#    </div>#}
+{#</div>#}
+{#<a href="{% url 'admin_dashboard' %}" class="btn btn-secondary mt-3">Back to Dashboard</a>#}
+{#{% endblock %}#}
+
+
+{% extends "admin/dashboard.html" %}
+{% block content %}
+<style>
+    /* Premium details styling */
+    .details-container {
+        min-height: calc(100vh - 200px);
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        padding: 2rem;
+        margin: -1.5rem;
+        position: relative;
+        overflow: hidden;
+    }
+
+    /* Animated background pattern */
+    .details-container::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        right: -50%;
+        width: 200%;
+        height: 200%;
+        background: radial-gradient(circle, rgba(255,255,255,0.1) 1px, transparent 1px);
+        background-size: 50px 50px;
+        animation: movePattern 30s linear infinite;
+        pointer-events: none;
+    }
+
+    @keyframes movePattern {
+        0% { transform: translate(0, 0) rotate(0deg); }
+        100% { transform: translate(50px, 50px) rotate(10deg); }
+    }
+
+    /* Floating nature elements */
+    .floating-elements {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        pointer-events: none;
+    }
+
+    .nature-element {
+        position: absolute;
+        background: rgba(255, 255, 255, 0.03);
+        border-radius: 50%;
+        animation: float 20s infinite;
+    }
+
+    .element-1 {
+        width: 300px;
+        height: 300px;
+        top: -150px;
+        right: -150px;
+        background: radial-gradient(circle, rgba(255,215,0,0.1) 0%, transparent 70%);
+        animation-delay: 0s;
+    }
+
+    .element-2 {
+        width: 200px;
+        height: 200px;
+        bottom: -100px;
+        left: -100px;
+        background: radial-gradient(circle, rgba(72,187,120,0.1) 0%, transparent 70%);
+        animation-delay: -5s;
+    }
+
+    .element-3 {
+        width: 150px;
+        height: 150px;
+        bottom: 50%;
+        right: 10%;
+        background: radial-gradient(circle, rgba(102,126,234,0.1) 0%, transparent 70%);
+        animation-delay: -10s;
+    }
+
+    .element-4 {
+        width: 100px;
+        height: 100px;
+        top: 20%;
+        left: 15%;
+        background: radial-gradient(circle, rgba(245,158,11,0.1) 0%, transparent 70%);
+        animation-delay: -15s;
+    }
+
+    @keyframes float {
+        0%, 100% { transform: translate(0, 0) scale(1); }
+        25% { transform: translate(50px, 50px) scale(1.1); }
+        50% { transform: translate(100px, -50px) scale(0.9); }
+        75% { transform: translate(-50px, 100px) scale(1.05); }
+    }
+
+    /* Breadcrumb */
+    .premium-breadcrumb {
+        position: relative;
+        z-index: 20;
+        background: rgba(255, 255, 255, 0.1);
+        backdrop-filter: blur(10px);
+        padding: 1rem 2rem;
+        border-radius: 50px;
+        margin-bottom: 2rem;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        animation: slideDown 0.6s ease-out;
+    }
+
+    @keyframes slideDown {
+        from {
+            opacity: 0;
+            transform: translateY(-30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .premium-breadcrumb .breadcrumb {
+        margin: 0;
+        background: transparent;
+    }
+
+    .premium-breadcrumb .breadcrumb-item {
+        color: rgba(255, 255, 255, 0.8);
+    }
+
+    .premium-breadcrumb .breadcrumb-item a {
+        color: white;
+        text-decoration: none;
+        transition: all 0.3s ease;
+    }
+
+    .premium-breadcrumb .breadcrumb-item a:hover {
+        color: white;
+        text-decoration: underline;
+        opacity: 0.9;
+    }
+
+    .premium-breadcrumb .breadcrumb-item.active {
+        color: white;
+        font-weight: 600;
+    }
+
+    .premium-breadcrumb .breadcrumb-item + .breadcrumb-item::before {
+        color: rgba(255, 255, 255, 0.5);
+    }
+
+    /* Main card */
+    .details-card {
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(20px);
+        border: none;
+        border-radius: 50px;
+        box-shadow: 0 30px 80px rgba(0, 0, 0, 0.3);
+        overflow: hidden;
+        animation: slideUp 0.6s ease-out 0.2s both;
+        position: relative;
+        z-index: 10;
+    }
+
+    @keyframes slideUp {
+        from {
+            opacity: 0;
+            transform: translateY(50px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    /* Card header with camp image/icon */
+    .camp-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        padding: 3rem;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .camp-header::before {
+        content: '⛺';
+        position: absolute;
+        right: 30px;
+        bottom: -20px;
+        font-size: 15rem;
+        opacity: 0.1;
+        transform: rotate(-10deg);
+        filter: drop-shadow(0 10px 10px rgba(0,0,0,0.2));
+    }
+
+    .camp-header::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: radial-gradient(circle at 30% 50%, rgba(255,255,255,0.2) 0%, transparent 50%);
+    }
+
+    .camp-title {
+        position: relative;
+        z-index: 2;
+        color: white;
+    }
+
+    .camp-category {
+        display: inline-block;
+        padding: 0.5rem 1.5rem;
+        background: rgba(255, 255, 255, 0.2);
+        backdrop-filter: blur(5px);
+        border-radius: 50px;
+        font-size: 0.9rem;
+        letter-spacing: 1px;
+        margin-bottom: 1rem;
+        border: 1px solid rgba(255, 255, 255, 0.3);
+    }
+
+    .camp-name {
+        font-size: 3.5rem;
+        font-weight: 800;
+        margin: 0;
+        text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        line-height: 1.2;
+    }
+
+    .camp-id {
+        margin-top: 0.5rem;
+        font-size: 1rem;
+        opacity: 0.9;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .camp-id i {
+        opacity: 0.7;
+    }
+
+    /* Card body */
+    .camp-body {
+        padding: 3rem;
+    }
+
+    /* Stats row */
+    .stats-row {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 3rem;
+    }
+
+    .stat-card {
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        padding: 1.8rem;
+        border-radius: 30px;
+        text-align: center;
+        transition: all 0.3s ease;
+        border: 1px solid rgba(255, 255, 255, 0.5);
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+        position: relative;
+        overflow: hidden;
+    }
+
+    .stat-card::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        left: -50%;
+        width: 200%;
+        height: 200%;
+        background: radial-gradient(circle, rgba(102,126,234,0.1) 0%, transparent 70%);
+        opacity: 0;
+        transition: opacity 0.5s ease;
+    }
+
+    .stat-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 15px 40px rgba(102, 126, 234, 0.15);
+    }
+
+    .stat-card:hover::before {
+        opacity: 1;
+    }
+
+    .stat-icon {
+        width: 70px;
+        height: 70px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 25px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 1.2rem;
+        box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+    }
+
+    .stat-icon i {
+        font-size: 2rem;
+        color: white;
+    }
+
+    .stat-label {
+        font-size: 0.9rem;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        color: #6c757d;
+        margin-bottom: 0.5rem;
+    }
+
+    .stat-value {
+        font-size: 1.8rem;
+        font-weight: 700;
+        color: #2d3748;
+        line-height: 1.2;
+    }
+
+    .stat-unit {
+        font-size: 0.9rem;
+        color: #a0aec0;
+        margin-left: 0.2rem;
+    }
+
+    /* Details grid */
+    .details-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 2rem;
+        margin-bottom: 3rem;
+    }
+
+    .detail-item {
+        background: #f8fafc;
+        padding: 2rem;
+        border-radius: 30px;
+        transition: all 0.3s ease;
+        border: 1px solid #e2e8f0;
+        animation: fadeIn 0.5s ease-out forwards;
+        opacity: 0;
+    }
+
+    .detail-item:nth-child(1) { animation-delay: 0.1s; }
+    .detail-item:nth-child(2) { animation-delay: 0.2s; }
+    .detail-item:nth-child(3) { animation-delay: 0.3s; }
+    .detail-item:nth-child(4) { animation-delay: 0.4s; }
+
+    @keyframes fadeIn {
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+    }
+
+    .detail-item:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 15px 30px rgba(102, 126, 234, 0.1);
+        border-color: #667eea;
+    }
+
+    .detail-label {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+        margin-bottom: 1rem;
+        color: #4a5568;
+        font-size: 0.95rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .detail-label i {
+        width: 30px;
+        height: 30px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 0.9rem;
+    }
+
+    .detail-value {
+        font-size: 2rem;
+        font-weight: 700;
+        color: #2d3748;
+        line-height: 1.3;
+        word-break: break-word;
+    }
+
+    .detail-sub {
+        font-size: 0.9rem;
+        color: #718096;
+        margin-top: 0.5rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    /* Action buttons */
+    .action-buttons {
+        display: flex;
+        gap: 1.5rem;
+        justify-content: center;
+        flex-wrap: wrap;
+        margin-top: 3rem;
+        padding-top: 2rem;
+        border-top: 2px dashed #e2e8f0;
+    }
+
+    .btn-edit {
+        background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+        border: none;
+        padding: 1.2rem 3rem;
+        font-size: 1.2rem;
+        font-weight: 600;
+        color: white;
+        border-radius: 50px;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 1rem;
+        box-shadow: 0 10px 30px rgba(72, 187, 120, 0.4);
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .btn-edit::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+        transition: left 0.5s ease;
+    }
+
+    .btn-edit:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 15px 40px rgba(72, 187, 120, 0.6);
+        color: white;
+    }
+
+    .btn-edit:hover::before {
+        left: 100%;
+    }
+
+    .btn-back {
+        background: linear-gradient(135deg, #a0aec0 0%, #718096 100%);
+        border: none;
+        padding: 1.2rem 3rem;
+        font-size: 1.2rem;
+        font-weight: 600;
+        color: white;
+        border-radius: 50px;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 1rem;
+        box-shadow: 0 10px 30px rgba(113, 128, 150, 0.4);
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .btn-back::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+        transition: left 0.5s ease;
+    }
+
+    .btn-back:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 15px 40px rgba(113, 128, 150, 0.6);
+        color: white;
+    }
+
+    .btn-back:hover::before {
+        left: 100%;
+    }
+
+    /* Back to dashboard button */
+    .back-to-dashboard {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.8rem;
+        padding: 1rem 2rem;
+        background: rgba(255, 255, 255, 0.2);
+        backdrop-filter: blur(10px);
+        border-radius: 50px;
+        color: white;
+        text-decoration: none;
+        font-size: 1.1rem;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        margin-top: 2rem;
+        border: 1px solid rgba(255, 255, 255, 0.3);
+    }
+
+    .back-to-dashboard:hover {
+        background: rgba(255, 255, 255, 0.3);
+        transform: translateY(-3px);
+        color: white;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+    }
+
+    /* Timeline/meta info */
+    .meta-info {
+        background: #f8fafc;
+        border-radius: 30px;
+        padding: 2rem;
+        margin-bottom: 2rem;
+    }
+
+    .timeline {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+
+    .timeline-item {
+        flex: 1;
+        text-align: center;
+        position: relative;
+    }
+
+    .timeline-item:not(:last-child)::after {
+        content: '→';
+        position: absolute;
+        right: -10px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #cbd5e0;
+        font-size: 1.5rem;
+    }
+
+    .timeline-label {
+        font-size: 0.85rem;
+        text-transform: uppercase;
+        color: #718096;
+        margin-bottom: 0.3rem;
+    }
+
+    .timeline-value {
+        font-size: 1.2rem;
+        font-weight: 600;
+        color: #2d3748;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+        .camp-name {
+            font-size: 2.5rem;
+        }
+
+        .details-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .stats-row {
+            grid-template-columns: 1fr;
+        }
+
+        .camp-body {
+            padding: 2rem;
+        }
+
+        .detail-value {
+            font-size: 1.5rem;
+        }
+
+        .timeline-item:not(:last-child)::after {
+            content: '↓';
+            right: 50%;
+            top: auto;
+            bottom: -20px;
+            transform: translateX(50%);
+        }
+
+        .timeline {
+            flex-direction: column;
+            gap: 2rem;
+        }
+    }
+
+    @media (max-width: 576px) {
+        .camp-name {
+            font-size: 2rem;
+        }
+
+        .action-buttons {
+            flex-direction: column;
+        }
+
+        .btn-edit,
+        .btn-back {
+            width: 100%;
+            justify-content: center;
+        }
+
+        .premium-breadcrumb {
+            padding: 0.8rem 1rem;
+        }
+    }
+
+    /* Additional utility classes */
+    .badge-status {
+        display: inline-block;
+        padding: 0.5rem 1.2rem;
+        background: rgba(72, 187, 120, 0.2);
+        color: #2f855a;
+        border-radius: 50px;
+        font-size: 0.9rem;
+        font-weight: 600;
+        margin-left: 1rem;
+    }
+
+    .copy-btn {
+        background: transparent;
+        border: 1px solid #cbd5e0;
+        color: #4a5568;
+        padding: 0.5rem 1rem;
+        border-radius: 50px;
+        font-size: 0.8rem;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        margin-left: 0.5rem;
+    }
+
+    .copy-btn:hover {
+        background: #667eea;
+        color: white;
+        border-color: #667eea;
+    }
+</style>
+
+<div class="details-container">
+    <!-- Floating nature elements -->
+    <div class="floating-elements">
+        <div class="nature-element element-1"></div>
+        <div class="nature-element element-2"></div>
+        <div class="nature-element element-3"></div>
+        <div class="nature-element element-4"></div>
+    </div>
+
+    <div class="container-fluid px-4 position-relative" style="z-index: 20;">
+        <!-- Enhanced breadcrumb -->
+        <nav aria-label="breadcrumb" class="premium-breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item">
+                    <a href="{% url 'admin_dashboard' %}">
+                        <i class="fas fa-home me-1"></i>Dashboard
+                    </a>
+                </li>
+                <li class="breadcrumb-item">
+                    <a href="{% url 'admin_camp_list' %}">
+                        <i class="fas fa-campground me-1"></i>Camps
+                    </a>
+                </li>
+                <li class="breadcrumb-item active" aria-current="page">
+                    <i class="fas fa-info-circle me-1"></i>{{ object.name }}
+                </li>
+            </ol>
+        </nav>
+
+        <!-- Main details card -->
+        <div class="row justify-content-center">
+            <div class="col-lg-10">
+                <div class="details-card">
+                    <!-- Camp header -->
+                    <div class="camp-header">
+                        <div class="camp-title">
+                            <span class="camp-category">
+                                <i class="fas fa-tag me-1"></i>
+                                {% if object.category %}{{ object.category }}{% else %}Camp Site{% endif %}
+                            </span>
+                            <h1 class="camp-name">{{ object.name }}</h1>
+                            <div class="camp-id">
+                                <i class="fas fa-fingerprint"></i>
+                                Camp ID: #{{ object.pk }}
+                                <button class="copy-btn" onclick="copyToClipboard('{{ object.pk }}')">
+                                    <i class="fas fa-copy me-1"></i>Copy
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Card body -->
+                    <div class="camp-body">
+                        <!-- Stats row (calculated from data) -->
+                        <div class="stats-row">
+                            <div class="stat-card">
+                                <div class="stat-icon">
+                                    <i class="fas fa-calendar-check"></i>
+                                </div>
+                                <div class="stat-label">Days Active</div>
+                                <div class="stat-value">
+                                    {% if object.opening_date %}
+                                        {{ object.opening_date|timesince }}
+                                    {% else %}
+                                        N/A
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <div class="stat-card">
+                                <div class="stat-icon">
+                                    <i class="fas fa-users"></i>
+                                </div>
+                                <div class="stat-label">Capacity</div>
+                                <div class="stat-value">
+                                    {% if object.capacity %}
+                                        {{ object.capacity }}
+                                        <span class="stat-unit">people</span>
+                                    {% else %}
+                                        Unlimited
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <div class="stat-card">
+                                <div class="stat-icon">
+                                    <i class="fas fa-star"></i>
+                                </div>
+                                <div class="stat-label">Rating</div>
+                                <div class="stat-value">
+                                    {% if object.rating %}
+                                        {{ object.rating }}
+                                        <span class="stat-unit">/5</span>
+                                    {% else %}
+                                        New
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <div class="stat-card">
+                                <div class="stat-icon">
+                                    <i class="fas fa-clock"></i>
+                                </div>
+                                <div class="stat-label">Status</div>
+                                <div class="stat-value">
+                                    {% if object.is_active %}
+                                        <span class="text-success">● Active</span>
+                                    {% else %}
+                                        <span class="text-secondary">● Inactive</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Timeline/meta information -->
+                        <div class="meta-info">
+                            <div class="timeline">
+                                <div class="timeline-item">
+                                    <div class="timeline-label">Created</div>
+                                    <div class="timeline-value">
+                                        <i class="far fa-calendar-alt me-1 text-primary"></i>
+                                        {{ object.created_at|date:"M d, Y"|default:"N/A" }}
+                                    </div>
+                                </div>
+                                <div class="timeline-item">
+                                    <div class="timeline-label">Last Updated</div>
+                                    <div class="timeline-value">
+                                        <i class="far fa-clock me-1 text-info"></i>
+                                        {{ object.updated_at|timesince|default:"N/A" }} ago
+                                    </div>
+                                </div>
+                                <div class="timeline-item">
+                                    <div class="timeline-label">Season</div>
+                                    <div class="timeline-value">
+                                        <i class="fas fa-sun me-1 text-warning"></i>
+                                        {{ object.season|default:"All Year" }}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Main details grid (preserving all original fields) -->
+                        <div class="details-grid">
+                            <div class="detail-item">
+                                <div class="detail-label">
+                                    <i class="fas fa-map-marker-alt"></i>
+                                    Location
+                                </div>
+                                <div class="detail-value">{{ object.placename }}</div>
+                                <div class="detail-sub">
+                                    <i class="fas fa-map-pin"></i>
+                                    {% if object.coordinates %}
+                                        {{ object.coordinates }}
+                                    {% else %}
+                                        Coordinates not available
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <div class="detail-item">
+                                <div class="detail-label">
+                                    <i class="fas fa-calendar-alt"></i>
+                                    Opening Date
+                                </div>
+                                <div class="detail-value">
+                                    {{ object.opening_date|date:"F j, Y" }}
+                                </div>
+                                <div class="detail-sub">
+                                    <i class="far fa-clock"></i>
+                                    {% if object.opening_time %}
+                                        Opens at {{ object.opening_time|time:"g:i A" }}
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <div class="detail-item">
+                                <div class="detail-label">
+                                    <i class="fas fa-phone-alt"></i>
+                                    Contact
+                                </div>
+                                <div class="detail-value">{{ object.contact }}</div>
+                                <div class="detail-sub">
+                                    <i class="fas fa-envelope"></i>
+                                    {% if object.email %}
+                                        {{ object.email }}
+                                    {% else %}
+                                        {{ object.contact }}@camp.com
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <div class="detail-item">
+                                <div class="detail-label">
+                                    <i class="fas fa-info-circle"></i>
+                                    Additional Info
+                                </div>
+                                <div class="detail-value">
+                                    {% if object.description %}
+                                        {{ object.description|truncatechars:50 }}
+                                    {% else %}
+                                        No description
+                                    {% endif %}
+                                </div>
+                                <div class="detail-sub">
+                                    <i class="fas fa-tag"></i>
+                                    {% if object.amenities %}
+                                        {{ object.amenities|truncatechars:30 }}
+                                    {% else %}
+                                        Basic amenities available
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Action buttons (preserving original URLs) -->
+                        <div class="action-buttons">
+                            <a href="{% url 'admin_camp_edit' object.pk %}" class="btn-edit">
+                                <i class="fas fa-edit"></i>
+                                Edit Camp
+                            </a>
+                            <a href="{% url 'admin_camp_list' %}" class="btn-back">
+                                <i class="fas fa-arrow-left"></i>
+                                Back to Camps
+                            </a>
+                        </div>
+
+                        <!-- Additional metadata (optional) -->
+                        <div class="text-center mt-4">
+                            <small class="text-muted">
+                                <i class="fas fa-shield-alt me-1"></i>
+                                Last updated by admin on {{ object.updated_at|default:object.opening_date|date:"F j, Y" }}
+                            </small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Back to Dashboard button (original preserved) -->
+                <div class="text-center">
+                    <a href="{% url 'admin_dashboard' %}" class="back-to-dashboard">
+                        <i class="fas fa-arrow-left"></i>
+                        Back to Dashboard
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Font Awesome -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+
+<!-- JavaScript for enhancements (optional) -->
+<script>
+    // Copy to clipboard functionality
+    function copyToClipboard(text) {
+        navigator.clipboard.writeText(text).then(function() {
+            // Show temporary tooltip
+            const btn = event.target.closest('.copy-btn');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-check me-1"></i>Copied!';
+            btn.style.background = '#48bb78';
+            btn.style.color = 'white';
+            btn.style.borderColor = '#48bb78';
+
+            setTimeout(() => {
+                btn.innerHTML = originalText;
+                btn.style.background = '';
+                btn.style.color = '';
+                btn.style.borderColor = '';
+            }, 2000);
+        });
+    }
+
+    // Add hover effects for detail items
+    document.querySelectorAll('.detail-item').forEach(item => {
+        item.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-5px)';
+        });
+
+        item.addEventListener('mouseleave', function() {
+            this.style.transform = '';
+        });
+    });
+
+    // Add click animation for action buttons
+    document.querySelectorAll('.btn-edit, .btn-back, .back-to-dashboard').forEach(btn => {
+        btn.addEventListener('click', function(e) {
+            // Don't prevent default, just add animation
+            this.style.transform = 'scale(0.95)';
+            setTimeout(() => {
+                this.style.transform = '';
+            }, 200);
+        });
+    });
+
+    // Auto-format contact number if present
+    const contactValue = document.querySelector('.detail-value:contains("{{ object.contact }}")');
+    if (contactValue) {
+        const contact = contactValue.textContent.trim();
+        if (contact.match(/^\d+$/)) {
+            // Format as phone number if it's all digits
+            const formatted = contact.replace(/(\d{3})(\d{3})(\d{4})/, '($1) $2-$3');
+            contactValue.textContent = formatted;
+        }
+    }
+</script>
+
+<!-- Additional custom styles -->
+<style>
+    /* Status indicator for dates */
+    .date-status {
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        margin-right: 0.5rem;
+    }
+
+    .date-status.upcoming {
+        background: #fbbf24;
+        box-shadow: 0 0 10px #fbbf24;
+    }
+
+    .date-status.active {
+        background: #48bb78;
+        box-shadow: 0 0 10px #48bb78;
+    }
+
+    .date-status.past {
+        background: #a0aec0;
+        box-shadow: 0 0 10px #a0aec0;
+    }
+
+    /* Print styles */
+    @media print {
+        .details-container {
+            background: white;
+            margin: 0;
+            padding: 1rem;
+        }
+
+        .btn-edit,
+        .btn-back,
+        .back-to-dashboard,
+        .copy-btn {
+            display: none;
+        }
+
+        .details-card {
+            box-shadow: none;
+            border: 1px solid #ddd;
+        }
+    }
+
+    /* Loading skeleton animation */
+    .loading-skeleton {
+        animation: skeleton-loading 1s linear infinite alternate;
+    }
+
+    @keyframes skeleton-loading {
+        0% { opacity: 0.6; }
+        100% { opacity: 1; }
+    }
+
+    /* Weather badge if applicable */
+    .weather-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.3rem 1rem;
+        background: rgba(245, 158, 11, 0.1);
+        color: #b45309;
+        border-radius: 50px;
+        font-size: 0.8rem;
+        margin-top: 0.5rem;
+    }
+</style>
+{% endblock %}

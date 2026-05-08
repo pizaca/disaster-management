@@ -1,0 +1,862 @@
+{#<!DOCTYPE html>#}
+{#<html lang="en">#}
+{#<head>#}
+{#    {% load static %}#}
+{#    <meta charset="UTF-8">#}
+{#    <title>{% block title %}Disaster Management{% endblock %}</title>#}
+{#    <!-- use a Bootswatch theme for a more professional look -->#}
+{#    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootswatch@4.6.0/dist/flatly/bootstrap.min.css">#}
+{#    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">#}
+{#    <link rel="stylesheet" href="{% static 'css/style.css' %}">#}
+{#    {% block extra_head %}{% endblock %}#}
+{#</head>#}
+{#<body class="bg-light">#}
+{#<nav class="navbar navbar-expand-lg navbar-dark bg-primary">#}
+{#    <a class="navbar-brand" href="#">DisasterApp</a>#}
+{#    <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarNav">#}
+{#        <span class="navbar-toggler-icon"></span>#}
+{#    </button>#}
+{#    <div class="collapse navbar-collapse" id="navbarNav">#}
+{#        <ul class="navbar-nav ml-auto">#}
+{#            {% if user.is_authenticated %}#}
+{#                <li class="nav-item"><a class="nav-link" href="{% url 'password_change' %}">Change Password</a></li>#}
+{#                <li class="nav-item"><a class="nav-link" href="{% url 'logout' %}">Logout</a></li>#}
+{#            {% else %}#}
+{#                <li class="nav-item"><a class="nav-link" href="{% url 'login' %}">Login</a></li>#}
+{#            {% endif %}#}
+{#        </ul>#}
+{#    </div>#}
+{#</nav>#}
+{#<div class="container mt-4">#}
+{#    {% if messages %}#}
+{#        {% for message in messages %}#}
+{#            <div class="alert alert-info">{{ message }}</div>#}
+{#        {% endfor %}#}
+{#    {% endif %}#}
+{#    {% block content %}{% endblock %}#}
+{#</div>#}
+{#<footer>#}
+{#    <div class="container">#}
+{#        <p class="small">&copy; {{ now|date:"Y" }} DisasterApp. All rights reserved.</p>#}
+{#    </div>#}
+{#</footer>#}
+{#<script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>#}
+{#<script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.0/dist/js/bootstrap.bundle.min.js"></script>#}
+{#</body>#}
+{#</html>#}
+
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    {% load static %}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Disaster Management{% endblock %}</title>
+    <!-- Bootstrap 4.6 (to maintain compatibility) -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.0/dist/css/bootstrap.min.css">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    {% block extra_head %}{% endblock %}
+    <style>
+        /* ===== GLOBAL STYLES ===== */
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #e9ecef 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            color: #2c3e50;
+        }
+
+        /* ===== NAVBAR STYLES ===== */
+        .navbar {
+            background: linear-gradient(135deg, #1e3c5c 0%, #0f2a40 100%) !important;
+            box-shadow: 0 4px 12px rgba(30, 60, 92, 0.2);
+            border-bottom: 3px solid #c95e0e;
+            padding: 0.6rem 1rem;
+        }
+
+        .navbar-brand {
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            color: white !important;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 1.35rem;
+        }
+
+        .navbar-brand i {
+            color: #6ab0d6;
+            font-size: 1.5rem;
+        }
+
+        .navbar .navbar-nav .nav-link {
+            color: rgba(255, 255, 255, 0.9) !important;
+            font-weight: 500;
+            padding: 0.5rem 1rem !important;
+            border-radius: 50px;
+            transition: all 0.2s ease;
+            font-size: 0.95rem;
+        }
+
+        .navbar .navbar-nav .nav-link:hover {
+            color: white !important;
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateY(-1px);
+        }
+
+        .navbar .navbar-nav .nav-link i {
+            margin-right: 0.4rem;
+            color: #6ab0d6;
+        }
+
+        .navbar-toggler {
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            background: transparent;
+        }
+
+        .navbar-toggler-icon {
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba%28255, 255, 255, 0.9%29' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e");
+        }
+
+        /* ===== MAIN CONTAINER ===== */
+        .container {
+            flex: 1;
+            max-width: 1400px;
+            padding: 1.5rem 1rem;
+        }
+
+        /* ===== ALERT STYLES ===== */
+        .alert {
+            border: none;
+            border-radius: 8px;
+            padding: 1rem 1.25rem;
+            margin-bottom: 1.5rem;
+            border-left: 4px solid;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            animation: slideDown 0.3s ease;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .alert i {
+            font-size: 1.2rem;
+        }
+
+        .alert-info {
+            background: #e8f0fe;
+            color: #1e3c5c;
+            border-left-color: #1e3c5c;
+        }
+
+        .alert-info i {
+            color: #1e3c5c;
+        }
+
+        .alert-success {
+            background: #e0f2f1;
+            color: #1d7a7a;
+            border-left-color: #1d7a7a;
+        }
+
+        .alert-success i {
+            color: #1d7a7a;
+        }
+
+        .alert-warning {
+            background: #fff3e0;
+            color: #c95e0e;
+            border-left-color: #c95e0e;
+        }
+
+        .alert-warning i {
+            color: #c95e0e;
+        }
+
+        .alert-danger {
+            background: #ffebee;
+            color: #c43d3d;
+            border-left-color: #c43d3d;
+        }
+
+        .alert-danger i {
+            color: #c43d3d;
+        }
+
+        /* ===== CARD STYLES ===== */
+        .card {
+            border: none;
+            border-radius: 12px;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 4px 15px rgba(30, 60, 92, 0.08);
+            transition: all 0.3s ease;
+            overflow: hidden;
+            background: white;
+        }
+
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 30px rgba(30, 60, 92, 0.15);
+        }
+
+        .card-header {
+            background: linear-gradient(135deg, #1e3c5c 0%, #0f2a40 100%);
+            color: white;
+            font-weight: 600;
+            padding: 1rem 1.25rem;
+            border-bottom: 2px solid #c95e0e;
+        }
+
+        .card-header i {
+            margin-right: 0.5rem;
+            color: #6ab0d6;
+        }
+
+        .card-title {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #1e3c5c;
+            margin-bottom: 1rem;
+        }
+
+        .card-body {
+            padding: 1.5rem;
+        }
+
+        .card-body a {
+            font-weight: 600;
+            color: #1e3c5c;
+            text-decoration: none;
+            transition: color 0.2s ease;
+        }
+
+        .card-body a:hover {
+            color: #c95e0e;
+        }
+
+        /* ===== BUTTON STYLES ===== */
+        .btn {
+            border-radius: 50px;
+            padding: 0.5rem 1.5rem;
+            font-weight: 500;
+            font-size: 0.9rem;
+            transition: all 0.2s ease;
+            border: none;
+            box-shadow: 0 2px 8px rgba(30, 60, 92, 0.1);
+        }
+
+        .btn-primary {
+            background: #1e3c5c;
+            color: white;
+        }
+
+        .btn-primary:hover, .btn-primary:focus {
+            background: #0f2a40;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(30, 60, 92, 0.3);
+        }
+
+        .btn-primary i {
+            margin-right: 0.4rem;
+            color: #6ab0d6;
+        }
+
+        .btn-success {
+            background: #1d7a7a;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #146161;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(29, 122, 122, 0.3);
+        }
+
+        .btn-warning {
+            background: #c95e0e;
+            color: white;
+        }
+
+        .btn-warning:hover {
+            background: #aa4f0c;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(201, 94, 14, 0.3);
+            color: white;
+        }
+
+        .btn-info {
+            background: #6ab0d6;
+            color: white;
+        }
+
+        .btn-info:hover {
+            background: #4a90b0;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(106, 176, 214, 0.3);
+        }
+
+        .btn-outline-primary {
+            background: transparent;
+            color: #1e3c5c;
+            border: 2px solid #1e3c5c;
+            box-shadow: none;
+        }
+
+        .btn-outline-primary:hover {
+            background: #1e3c5c;
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(30, 60, 92, 0.2);
+        }
+
+        .btn-outline-primary i {
+            margin-right: 0.4rem;
+        }
+
+        .btn-sm {
+            padding: 0.3rem 1.2rem;
+            font-size: 0.8rem;
+        }
+
+        .btn-lg {
+            padding: 0.7rem 2rem;
+            font-size: 1rem;
+        }
+
+        /* ===== BADGE STYLES ===== */
+        .badge {
+            padding: 0.5rem 1rem;
+            border-radius: 50px;
+            font-weight: 500;
+            font-size: 0.7rem;
+            letter-spacing: 0.3px;
+        }
+
+        .badge-primary {
+            background: #e8f0fe;
+            color: #1e3c5c;
+        }
+
+        .badge-success {
+            background: #e0f2f1;
+            color: #1d7a7a;
+        }
+
+        .badge-warning {
+            background: #fff3e0;
+            color: #c95e0e;
+        }
+
+        .badge-danger {
+            background: #ffebee;
+            color: #c43d3d;
+        }
+
+        .badge-info {
+            background: #e8f0fe;
+            color: #6ab0d6;
+        }
+
+        .badge-secondary {
+            background: #e9ecef;
+            color: #6c757d;
+        }
+
+        /* ===== FORM STYLES ===== */
+        .form-control {
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            padding: 0.6rem 1rem;
+            font-size: 0.95rem;
+            transition: all 0.2s ease;
+            background: white;
+        }
+
+        .form-control:focus {
+            border-color: #1e3c5c;
+            box-shadow: 0 0 0 3px rgba(30, 60, 92, 0.1);
+            outline: none;
+        }
+
+        ::placeholder {
+            color: #adb5bd;
+            opacity: 1;
+            font-size: 0.9rem;
+        }
+
+        label {
+            color: #1e3c5c;
+            font-weight: 500;
+            font-size: 0.85rem;
+            margin-bottom: 0.4rem;
+        }
+
+        /* ===== TABLE STYLES ===== */
+        .table {
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(30, 60, 92, 0.05);
+        }
+
+        .table thead th {
+            background: #1e3c5c;
+            color: white;
+            font-weight: 500;
+            font-size: 0.9rem;
+            padding: 1rem;
+            border: none;
+        }
+
+        .table thead th i {
+            margin-right: 0.4rem;
+            color: #6ab0d6;
+        }
+
+        .table tbody td {
+            padding: 1rem;
+            font-size: 0.9rem;
+            border-bottom: 1px solid #e9ecef;
+            color: #2c3e50;
+        }
+
+        .table tbody tr:hover {
+            background: #f8f9fa;
+        }
+
+        /* ===== LIST GROUP STYLES ===== */
+        .list-group-item {
+            border: none;
+            padding: 1rem 1.25rem;
+            border-bottom: 1px solid #e9ecef;
+            color: #1e3c5c;
+            transition: all 0.2s ease;
+        }
+
+        .list-group-item:last-child {
+            border-bottom: none;
+        }
+
+        .list-group-item:hover {
+            background: #e8f0fe;
+        }
+
+        .list-group-item i {
+            color: #6ab0d6;
+            margin-right: 0.5rem;
+        }
+
+        /* ===== PAGINATION STYLES ===== */
+        .pagination {
+            gap: 0.25rem;
+        }
+
+        .page-link {
+            border: none;
+            border-radius: 50px;
+            color: #1e3c5c;
+            padding: 0.5rem 1rem;
+            font-size: 0.85rem;
+            transition: all 0.2s ease;
+            background: white;
+        }
+
+        .page-link:hover {
+            background: #e8f0fe;
+            color: #1e3c5c;
+        }
+
+        .page-item.active .page-link {
+            background: #1e3c5c;
+            color: white;
+        }
+
+        /* ===== DROPDOWN STYLES ===== */
+        .dropdown-menu {
+            border: none;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(30, 60, 92, 0.15);
+            padding: 0.5rem;
+        }
+
+        .dropdown-item {
+            border-radius: 6px;
+            padding: 0.6rem 1rem;
+            font-size: 0.85rem;
+            color: #1e3c5c;
+            transition: all 0.2s ease;
+        }
+
+        .dropdown-item:hover {
+            background: #e8f0fe;
+            color: #1e3c5c;
+        }
+
+        .dropdown-item i {
+            margin-right: 0.5rem;
+            color: #6ab0d6;
+        }
+
+        /* ===== MODAL STYLES ===== */
+        .modal-content {
+            border: none;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .modal-header {
+            background: linear-gradient(135deg, #1e3c5c 0%, #0f2a40 100%);
+            color: white;
+            border-bottom: 2px solid #c95e0e;
+            padding: 1rem 1.5rem;
+        }
+
+        .modal-header i {
+            margin-right: 0.5rem;
+            color: #6ab0d6;
+        }
+
+        .modal-header .close {
+            color: white;
+            opacity: 0.8;
+            text-shadow: none;
+        }
+
+        .modal-header .close:hover {
+            opacity: 1;
+        }
+
+        .modal-body {
+            padding: 1.5rem;
+        }
+
+        .modal-footer {
+            border-top: 1px solid #e9ecef;
+            padding: 1rem 1.5rem;
+        }
+
+        /* ===== PROGRESS BAR ===== */
+        .progress {
+            height: 8px;
+            border-radius: 4px;
+            background: #e9ecef;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            background: #1e3c5c;
+        }
+
+        .progress-bar.bg-success {
+            background: #1d7a7a !important;
+        }
+
+        .progress-bar.bg-warning {
+            background: #c95e0e !important;
+        }
+
+        .progress-bar.bg-danger {
+            background: #c43d3d !important;
+        }
+
+        .progress-bar.bg-info {
+            background: #6ab0d6 !important;
+        }
+
+        /* ===== FOOTER STYLES ===== */
+        footer {
+            background: white;
+            padding: 1.5rem 0;
+            margin-top: 3rem;
+            border-top: 2px solid #1e3c5c;
+            box-shadow: 0 -4px 12px rgba(30, 60, 92, 0.05);
+        }
+
+        footer .container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        footer p {
+            margin: 0;
+            color: #1e3c5c;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        footer p i {
+            color: #c95e0e;
+        }
+
+        /* ===== JUMBOTRON STYLES ===== */
+        .jumbotron {
+            background: linear-gradient(135deg, #1e3c5c 0%, #0f2a40 100%);
+            color: white;
+            border-radius: 16px;
+            padding: 2rem !important;
+            margin-bottom: 2rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .jumbotron::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(106, 176, 214, 0.1) 0%, transparent 70%);
+            animation: rotate 20s linear infinite;
+        }
+
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .jumbotron h1, .jumbotron .display-4 {
+            position: relative;
+            z-index: 1;
+            font-weight: 700;
+        }
+
+        .jumbotron .lead {
+            position: relative;
+            z-index: 1;
+            opacity: 0.9;
+        }
+
+        /* ===== UTILITY CLASSES ===== */
+        .bg-primary {
+            background: #1e3c5c !important;
+        }
+
+        .bg-success {
+            background: #1d7a7a !important;
+        }
+
+        .bg-warning {
+            background: #c95e0e !important;
+        }
+
+        .bg-danger {
+            background: #c43d3d !important;
+        }
+
+        .bg-info {
+            background: #6ab0d6 !important;
+        }
+
+        .text-primary {
+            color: #1e3c5c !important;
+        }
+
+        .text-success {
+            color: #1d7a7a !important;
+        }
+
+        .text-warning {
+            color: #c95e0e !important;
+        }
+
+        .text-danger {
+            color: #c43d3d !important;
+        }
+
+        .text-info {
+            color: #6ab0d6 !important;
+        }
+
+        .border-primary {
+            border-color: #1e3c5c !important;
+        }
+
+        .border-success {
+            border-color: #1d7a7a !important;
+        }
+
+        .border-warning {
+            border-color: #c95e0e !important;
+        }
+
+        .border-danger {
+            border-color: #c43d3d !important;
+        }
+
+        /* ===== ANIMATIONS ===== */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.5;
+            }
+        }
+
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 768px) {
+            .navbar .navbar-nav .nav-link {
+                padding: 0.4rem 1rem !important;
+            }
+
+            .jumbotron {
+                padding: 1.5rem !important;
+            }
+
+            .jumbotron .display-4 {
+                font-size: 2rem;
+            }
+
+            footer .container {
+                flex-direction: column;
+                text-align: center;
+            }
+
+            .card-title {
+                font-size: 1.1rem;
+            }
+
+            .table thead th,
+            .table tbody td {
+                padding: 0.75rem;
+            }
+        }
+    </style>
+</head>
+<body class="bg-light">
+    <!-- Navy theme navbar with orange accent -->
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container">
+            <a class="navbar-brand" href="/">
+                <i class="fas fa-shield-heart"></i>
+                DisasterApp
+            </a>
+            <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ml-auto">
+                    {% if user.is_authenticated %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'password_change' %}">
+                                <i class="fas fa-key"></i> Change Password
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'logout' %}">
+                                <i class="fas fa-sign-out-alt"></i> Logout
+                            </a>
+                        </li>
+                    {% else %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'login' %}">
+                                <i class="fas fa-sign-in-alt"></i> Login
+                            </a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main container -->
+    <div class="container mt-4">
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert
+                    {% if message.tags == 'success' %}alert-success
+                    {% elif message.tags == 'warning' %}alert-warning
+                    {% elif message.tags == 'error' %}alert-danger
+                    {% else %}alert-info{% endif %}" role="alert">
+                    <i class="fas
+                        {% if message.tags == 'success' %}fa-check-circle
+                        {% elif message.tags == 'warning' %}fa-exclamation-triangle
+                        {% elif message.tags == 'error' %}fa-times-circle
+                        {% else %}fa-info-circle{% endif %}"></i>
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        {% block content %}{% endblock %}
+    </div>
+
+    <!-- Theme footer -->
+    <footer>
+        <div class="container">
+            <p>
+                <i class="fas fa-copyright"></i> {{ now|date:"Y" }} DisasterApp. All rights reserved.
+            </p>
+            <p>
+                <i class="fas fa-shield-alt" style="color: #1d7a7a;"></i> Emergency Ready
+                <span class="mx-2">|</span>
+                <i class="fas fa-clock" style="color: #c95e0e;"></i> 24/7 Support
+            </p>
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        // Auto-dismiss messages after 5 seconds
+        document.addEventListener('DOMContentLoaded', function() {
+            setTimeout(function() {
+                const alerts = document.querySelectorAll('.alert');
+                alerts.forEach(function(alert) {
+                    alert.style.transition = 'opacity 0.5s ease';
+                    alert.style.opacity = '0';
+                    setTimeout(function() {
+                        alert.remove();
+                    }, 500);
+                });
+            }, 5000);
+        });
+    </script>
+
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>

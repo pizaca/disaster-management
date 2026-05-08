@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Disaster Types{% endblock %}
+{% block content %}
+<div class="card">
+    <div class="card-body">
+        <h2 class="card-title">Disaster Types</h2>
+        <div class="list-group mt-3">
+            {% for d in disasters %}
+                <div class="list-group-item">
+                    <h5 class="mb-1">{{ d.name }}</h5>
+                    <p class="mb-1">{{ d.description }}</p>
+                </div>
+            {% empty %}
+                <div class="list-group-item">No disasters defined yet.</div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

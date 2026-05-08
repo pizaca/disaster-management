@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Emergency Contacts{% endblock %}
+{% block content %}
+<div class="card">
+    <div class="card-body">
+        <h2 class="card-title">Emergency Contacts</h2>
+        <div class="list-group mt-3">
+            {% for c in contacts %}
+                <div class="list-group-item">
+                    <strong>{{ c.name }}</strong> &ndash; {{ c.contact }}
+                </div>
+            {% empty %}
+                <div class="list-group-item">No contacts available.</div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

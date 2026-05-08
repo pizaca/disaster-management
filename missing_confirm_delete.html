@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Camps{% endblock %}
+{% block content %}
+<div class="card">
+    <div class="card-body">
+        <h2 class="card-title">Camps</h2>
+        <div class="list-group mt-3">
+            {% for c in camps %}
+                <div class="list-group-item">
+                    <h5 class="mb-1">{{ c.name }}</h5>
+                    <small>{{ c.placename }} &mdash; {{ c.opening_date }}</small><br>
+                    <span>{{ c.contact }}</span>
+                </div>
+            {% empty %}
+                <div class="list-group-item">No camps available yet.</div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

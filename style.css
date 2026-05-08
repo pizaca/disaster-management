@@ -1,0 +1,572 @@
+from django.shortcuts import render, redirect
+from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
+# registration form with profile fields
+from .forms import RegistrationForm
+from django.contrib.auth.decorators import login_required, user_passes_test
+from django.contrib import messages
+from django.urls import reverse_lazy
+
+from django.views.generic import ListView, CreateView, UpdateView, DeleteView
+from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
+
+from .models import (
+    UserProfile, RescueTeam, DisasterType, Checklist, EmergencyContact,
+    EmergencyRequest, EmergencyAssign, Camp, Notification, MissingPerson
+)
+from .forms import (
+    DisasterTypeForm, ChecklistForm, EmergencyContactForm, RescueTeamForm,
+    UserProfileForm, EmergencyRequestForm, EmergencyAssignForm, CampForm,
+    NotificationForm, MissingPersonForm
+)
+
+# helper role checks
+
+def is_rescue(user):
+    return RescueTeam.objects.filter(login=user).exists()
+
+
+def is_user_profile(user):
+    return UserProfile.objects.filter(login=user).exists()
+
+
+def is_admin(user):
+    # treat any superuser or staff account as an administrator for this
+    # simplified admin panel; Django's built-in ``is_staff`` flag is often
+    # used for back‑office access.
+    return user.is_superuser or user.is_staff
+
+
+# mixins for class-based views
+
+class AdminRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
+    def test_func(self):
+        return is_admin(self.request.user)
+
+
+class RescueRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
+    def test_func(self):
+        return is_rescue(self.request.user)
+
+
+class UserRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
+    def test_func(self):
+        return is_user_profile(self.request.user)
+
+
+# authentication and registration views
+
+def register(request):
+    """Allow a new normal user to register along with profile details."""
+    if request.method == 'POST':
+        form = RegistrationForm(request.POST)
+        if form.is_valid():
+            user = form.save()
+            # create profile with the additional fields provided by the form
+            UserProfile.objects.create(
+                login=user,
+                name=form.cleaned_data.get('username'),
+                email=form.cleaned_data.get('email'),
+                phone=form.cleaned_data.get('phone'),
+                pin=form.cleaned_data.get('pin'),
+                post=form.cleaned_data.get('post'),
+                place=form.cleaned_data.get('place'),
+            )
+            messages.success(request, "Registration successful. Please log in.")
+            return redirect('login')
+        else:
+            # show a message so template can render errors
+            messages.error(request, "Please fix the errors below.")
+    else:
+        form = RegistrationForm()
+    return render(request, 'user/register.html', {'form': form})
+
+
+def login_view(request):
+    if request.method == 'POST':
+        form = AuthenticationForm(request, data=request.POST)
+        if form.is_valid():
+            user = form.get_user()
+            login(request, user)
+            # redirect according to role
+            if user.is_superuser:
+                return redirect('admin_dashboard')
+            if is_rescue(user):
+                return redirect('rescue_dashboard')
+            if is_user_profile(user):
+                return redirect('user_dashboard')
+            # fallback
+            return redirect('login')
+    else:
+        form = AuthenticationForm()
+    return render(request, 'login.html', {'form': form})
+
+
+def logout_view(request):
+    logout(request)
+    return redirect('login')
+
+
+# dashboard views
+
+@login_required
+@user_passes_test(is_admin)
+def admin_dashboard(request):
+    return render(request, 'admin/dashboard.html')
+
+
+@login_required
+@user_passes_test(is_rescue)
+def rescue_dashboard(request):
+    return render(request, 'rescue_team/dashboard.html')
+
+
+@login_required
+@user_passes_test(is_user_profile)
+def user_dashboard(request):
+    return render(request, 'user/dashboard.html')
+
+
+# --- Admin CRUD views for various models ---
+
+class DisasterTypeList(AdminRequiredMixin, ListView):
+    model = DisasterType
+    template_name = 'admin/disastertype_list.html'
+
+
+class DisasterTypeCreate(AdminRequiredMixin, CreateView):
+    model = DisasterType
+    form_class = DisasterTypeForm
+    template_name = 'admin/disastertype_form.html'
+    success_url = reverse_lazy('disastertype_list')
+
+
+class DisasterTypeUpdate(AdminRequiredMixin, UpdateView):
+    model = DisasterType
+    form_class = DisasterTypeForm
+    template_name = 'admin/disastertype_form.html'
+    success_url = reverse_lazy('disastertype_list')
+
+
+class DisasterTypeDelete(AdminRequiredMixin, DeleteView):
+    model = DisasterType
+    template_name = 'admin/disastertype_confirm_delete.html'
+    success_url = reverse_lazy('disastertype_list')
+
+
+# similar views can be created for Checklist, EmergencyContact, RescueTeam,
+# Camp, Notification, UserProfile, MissingPerson, EmergencyRequest, EmergencyAssign
+# for brevity we'll show one more example and leave the rest as exercises.
+
+class ChecklistList(AdminRequiredMixin, ListView):
+    model = Checklist
+    template_name = 'admin/checklist_list.html'
+
+
+class ChecklistCreate(AdminRequiredMixin, CreateView):
+    model = Checklist
+    form_class = ChecklistForm
+    template_name = 'admin/checklist_form.html'
+    success_url = reverse_lazy('checklist_list')
+
+
+class ChecklistUpdate(AdminRequiredMixin, UpdateView):
+    model = Checklist
+    form_class = ChecklistForm
+    template_name = 'admin/checklist_form.html'
+    success_url = reverse_lazy('checklist_list')
+
+
+class ChecklistDelete(AdminRequiredMixin, DeleteView):
+    model = Checklist
+    template_name = 'admin/checklist_confirm_delete.html'
+    success_url = reverse_lazy('checklist_list')
+
+
+class EmergencyAssignList(AdminRequiredMixin, ListView):
+    model = EmergencyAssign
+    template_name = 'admin/emergencyassign_list.html'
+
+
+class EmergencyAssignCreate(AdminRequiredMixin, CreateView):
+    model = EmergencyAssign
+    form_class = EmergencyAssignForm
+    template_name = 'admin/emergencyassign_form.html'
+    success_url = reverse_lazy('emergencyassign_list')
+
+
+class EmergencyContactList(AdminRequiredMixin, ListView):
+    model = EmergencyContact
+    template_name = 'admin/emergencycontact_list.html'
+
+
+class EmergencyContactCreate(AdminRequiredMixin, CreateView):
+    model = EmergencyContact
+    form_class = EmergencyContactForm
+    template_name = 'admin/emergencycontact_form.html'
+    success_url = reverse_lazy('emergencycontact_list')
+
+
+class EmergencyContactUpdate(AdminRequiredMixin, UpdateView):
+    model = EmergencyContact
+    form_class = EmergencyContactForm
+    template_name = 'admin/emergencycontact_form.html'
+    success_url = reverse_lazy('emergencycontact_list')
+
+
+class EmergencyContactDelete(AdminRequiredMixin, DeleteView):
+    model = EmergencyContact
+    template_name = 'admin/emergencycontact_confirm_delete.html'
+    success_url = reverse_lazy('emergencycontact_list')
+
+
+class RescueTeamList(AdminRequiredMixin, ListView):
+    model = RescueTeam
+    template_name = 'admin/rescueteam_list.html'
+
+
+class RescueTeamCreate(AdminRequiredMixin, CreateView):
+    model = RescueTeam
+    form_class = RescueTeamForm
+    template_name = 'admin/rescueteam_form.html'
+    success_url = reverse_lazy('rescueteam_list')
+
+
+class RescueTeamUpdate(AdminRequiredMixin, UpdateView):
+    model = RescueTeam
+    form_class = RescueTeamForm
+    template_name = 'admin/rescueteam_form.html'
+    success_url = reverse_lazy('rescueteam_list')
+
+
+class RescueTeamDelete(AdminRequiredMixin, DeleteView):
+    model = RescueTeam
+    template_name = 'admin/rescueteam_confirm_delete.html'
+    success_url = reverse_lazy('rescueteam_list')
+
+
+# ----- camp management as explicit functions -----
+@login_required
+@user_passes_test(is_admin)
+def admin_camp_list(request):
+    camps = Camp.objects.all()
+    return render(request, 'admin/camp_list.html', {'object_list': camps})
+
+
+@login_required
+@user_passes_test(is_admin)
+def admin_camp_add(request):
+    if request.method == 'POST':
+        form = CampForm(request.POST)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Camp added.')
+            return redirect('camp_list')
+    else:
+        form = CampForm()
+    return render(request, 'admin/camp_form.html', {'form': form})
+
+
+@login_required
+@user_passes_test(is_admin)
+def admin_camp_view(request, pk):
+    camp = Camp.objects.get(pk=pk)
+    return render(request, 'admin/camp_view.html', {'object': camp})
+
+
+@login_required
+@user_passes_test(is_admin)
+def admin_camp_edit(request, pk):
+    camp = Camp.objects.get(pk=pk)
+    if request.method == 'POST':
+        form = CampForm(request.POST, instance=camp)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Camp updated.')
+            return redirect('camp_list')
+    else:
+        form = CampForm(instance=camp)
+    return render(request, 'admin/camp_form.html', {'form': form, 'object': camp})
+
+
+@login_required
+@user_passes_test(is_admin)
+def admin_camp_delete(request, pk):
+    camp = Camp.objects.get(pk=pk)
+    if request.method == 'POST':
+        camp.delete()
+        messages.success(request, 'Camp deleted.')
+        return redirect('camp_list')
+    return render(request, 'admin/camp_confirm_delete.html', {'object': camp})
+
+# ----- end of explicit camp functions -----
+
+class NotificationList(AdminRequiredMixin, ListView):
+    model = Notification
+    template_name = 'admin/notification_list.html'
+
+
+class NotificationCreate(AdminRequiredMixin, CreateView):
+    model = Notification
+    form_class = NotificationForm
+    template_name = 'admin/notification_form.html'
+    success_url = reverse_lazy('notification_list')
+
+
+class NotificationUpdate(AdminRequiredMixin, UpdateView):
+    model = Notification
+    form_class = NotificationForm
+    template_name = 'admin/notification_form.html'
+    success_url = reverse_lazy('notification_list')
+
+
+class NotificationDelete(AdminRequiredMixin, DeleteView):
+    model = Notification
+    template_name = 'admin/notification_confirm_delete.html'
+    success_url = reverse_lazy('notification_list')
+
+
+# --- end of admin section ---
+
+# --- Rescue team views ---
+
+@login_required
+@user_passes_test(is_rescue)
+def rescue_assigned_requests(request):
+    team = RescueTeam.objects.get(login=request.user)
+    assignments = EmergencyAssign.objects.filter(rescue_team=team)
+    return render(request, 'rescue_team/assigned_requests.html', {'assignments': assignments})
+
+
+@login_required
+@user_passes_test(is_rescue)
+def rescue_profile(request):
+    team = RescueTeam.objects.get(login=request.user)
+    if request.method == 'POST':
+        form = RescueTeamForm(request.POST, instance=team)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Profile updated.')
+            return redirect('rescue_profile')
+    else:
+        form = RescueTeamForm(instance=team)
+    return render(request, 'rescue_team/profile.html', {'form': form})
+
+
+@login_required
+@user_passes_test(is_rescue)
+def rescue_update_status(request, assign_id):
+    assign = EmergencyAssign.objects.get(id=assign_id)
+    # when rendering GET show a dropdown of common statuses
+    choices = STATUS_CHOICES
+    if request.method == 'POST':
+        status = request.POST.get('status')
+        if status in STATUS_CHOICES:
+            assign.emergency_request.status = status
+            assign.emergency_request.save()
+        return redirect('rescue_assigned_requests')
+    return render(request, 'rescue_team/update_status.html', {'assignment': assign, 'choices': choices})
+
+
+# common status options used by rescue team when updating requests
+STATUS_CHOICES = ['Pending', 'In Progress', 'Resolved', 'Cancelled']
+
+# missing person browsing for rescue teams
+@login_required
+@user_passes_test(is_rescue)
+def rescue_missing_list(request):
+    items = MissingPerson.objects.all()
+    from django.conf import settings
+    import os
+    for m in items:
+        if m.image and os.path.exists(os.path.join(settings.MEDIA_ROOT, m.image)):
+            m.image_url = settings.MEDIA_URL + m.image
+        else:
+            m.image_url = ''
+    return render(request, 'rescue_team/missing_list.html', {'items': items})
+
+
+@login_required
+@user_passes_test(is_rescue)
+def rescue_missing_detail(request, mp_id):
+    mp = MissingPerson.objects.get(id=mp_id)
+    from django.conf import settings
+    import os
+    if mp.image and os.path.exists(os.path.join(settings.MEDIA_ROOT, mp.image)):
+        mp.image_url = settings.MEDIA_URL + mp.image
+    else:
+        mp.image_url = ''
+    return render(request, 'rescue_team/missing_detail.html', {'m': mp})
+
+
+# simple listing helpers (leftover utility)
+
+@login_required
+def disaster_list(request):
+    disasters = DisasterType.objects.all()
+    return render(request, 'common/disaster_list.html', {'disasters': disasters})
+
+
+@login_required
+def camp_list(request):
+    camps = Camp.objects.all()
+    return render(request, 'common/camp_list.html', {'camps': camps})
+
+
+@login_required
+def emergency_contact_list(request):
+    contacts = EmergencyContact.objects.all()
+    return render(request, 'common/emergency_contact_list.html', {'contacts': contacts})
+
+
+@login_required
+def checklist_list(request):
+    items = Checklist.objects.select_related('disaster_type').all()
+    return render(request, 'common/checklist_list.html', {'items': items})
+
+
+@login_required
+def public_notification_list(request):
+    notices = Notification.objects.all().order_by('-date')
+    return render(request, 'common/notification_list.html', {'notifications': notices})
+
+
+# --- User views ---
+
+@login_required
+@user_passes_test(is_user_profile)
+def user_send_request(request):
+    if request.method == 'POST':
+        form = EmergencyRequestForm(request.POST)
+        if form.is_valid():
+            er = form.save(commit=False)
+            er.user = UserProfile.objects.get(login=request.user)
+            er.status = 'pending'
+            er.save()
+            messages.success(request, 'Emergency request sent.')
+            return redirect('user_requests')
+    else:
+        form = EmergencyRequestForm()
+    return render(request, 'user/send_request.html', {'form': form})
+
+
+@login_required
+@user_passes_test(is_user_profile)
+def user_requests(request):
+    profile = UserProfile.objects.get(login=request.user)
+    reqs = EmergencyRequest.objects.filter(user=profile)
+    return render(request, 'user/request_list.html', {'requests': reqs})
+
+
+
+@login_required
+@user_passes_test(is_user_profile)
+def user_profile(request):
+    profile = UserProfile.objects.get(login=request.user)
+    if request.method == 'POST':
+        form = UserProfileForm(request.POST, instance=profile)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Profile updated.')
+            return redirect('user_profile')
+    else:
+        form = UserProfileForm(instance=profile)
+    return render(request, 'user/profile.html', {'form': form})
+
+
+
+@login_required
+@user_passes_test(lambda u: is_user_profile(u) or is_rescue(u))
+def missing_person_all(request):
+    items = MissingPerson.objects.all()
+    from django.conf import settings
+    import os
+    for m in items:
+        if m.image and os.path.exists(os.path.join(settings.MEDIA_ROOT, m.image)):
+            m.image_url = settings.MEDIA_URL + m.image
+        else:
+            m.image_url = ''
+    return render(request, 'user/missing_all.html', {'items': items})
+
+
+@login_required
+@user_passes_test(lambda u: is_user_profile(u) or is_rescue(u))
+def missing_person_detail(request, mp_id):
+    # any user profile or rescue team member can view details
+    mp = MissingPerson.objects.get(id=mp_id)
+    from django.conf import settings
+    import os
+    if mp.image and os.path.exists(os.path.join(settings.MEDIA_ROOT, mp.image)):
+        mp.image_url = settings.MEDIA_URL + mp.image
+    else:
+        mp.image_url = ''
+    return render(request, 'user/missing_detail.html', {'m': mp})
+
+
+@login_required
+@user_passes_test(lambda u: is_user_profile(u) or is_rescue(u))
+def missing_person_create(request):
+    if request.method == 'POST':
+        form = MissingPersonForm(request.POST, request.FILES)
+        if form.is_valid():
+            mp = form.save(commit=False)
+            # ensure media root exists
+            from django.conf import settings
+            import os
+            os.makedirs(settings.MEDIA_ROOT, exist_ok=True)
+            # handle uploaded image file if present
+            if request.FILES.get('image'):
+                file = request.FILES['image']
+                from django.core.files.storage import default_storage
+                # make sure missing_images subdir exists
+                os.makedirs(os.path.join(settings.MEDIA_ROOT, 'missing_images'), exist_ok=True)
+                path = default_storage.save('missing_images/' + file.name, file)
+                mp.image = path
+            # associate a user profile; if rescue team has none, create a basic one
+            try:
+                mp.user = UserProfile.objects.get(login=request.user)
+            except UserProfile.DoesNotExist:
+                mp.user = UserProfile.objects.create(login=request.user, name=request.user.username)
+            # ensure image field isn't null (model requires non-null charfield)
+            if not mp.image:
+                mp.image = ''
+            mp.save()
+            messages.success(request, 'Record added.')
+            return redirect('missing_all')
+    else:
+        form = MissingPersonForm()
+    return render(request, 'user/missing_form.html', {'form': form})
+
+
+@login_required
+@user_passes_test(lambda u: is_user_profile(u) or is_rescue(u))
+def missing_person_edit(request, mp_id):
+    mp = MissingPerson.objects.get(id=mp_id)
+    if request.method == 'POST':
+        form = MissingPersonForm(request.POST, request.FILES, instance=mp)
+        if form.is_valid():
+            mp = form.save(commit=False)
+            from django.conf import settings
+            import os
+            os.makedirs(settings.MEDIA_ROOT, exist_ok=True)
+            if request.FILES.get('image'):
+                file = request.FILES['image']
+                from django.core.files.storage import default_storage
+                os.makedirs(os.path.join(settings.MEDIA_ROOT, 'missing_images'), exist_ok=True)
+                path = default_storage.save('missing_images/' + file.name, file)
+                mp.image = path
+            mp.save()
+            return redirect('missing_all')
+    else:
+        form = MissingPersonForm(instance=mp)
+    return render(request, 'user/missing_form.html', {'form': form})
+
+
+@login_required
+@user_passes_test(is_user_profile)
+def missing_person_delete(request, mp_id):
+    mp = MissingPerson.objects.get(id=mp_id)
+    if request.method == 'POST':
+        mp.delete()
+        return redirect('missing_all')
+    return render(request, 'user/missing_confirm_delete.html', {'item': mp})

@@ -1,0 +1,21 @@
+{% extends "admin/dashboard.html" %}
+{% block content %}
+<h3>{% if object %}Edit{% else %}New{% endif %} Notification</h3>
+<div class="card">
+    <div class="card-body">
+        <form method="post">
+            {% csrf_token %}
+            {% for field in form %}
+                <div class="form-group">
+                    {{ field.label_tag }}
+                    {{ field }}
+                    {% if field.help_text %}<small class="form-text text-muted">{{ field.help_text }}</small>{% endif %}
+                    {{ field.errors }}
+                </div>
+            {% endfor %}
+            <button class="btn btn-success" type="submit">Save</button>
+            <a href="{% url 'notification_list' %}" class="btn btn-secondary">Cancel</a>
+        </form>
+    </div>
+</div>
+{% endblock %}

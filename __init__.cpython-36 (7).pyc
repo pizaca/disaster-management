@@ -1,0 +1,85 @@
+from django.conf.urls.static import static
+from django.urls import path
+from django.contrib.auth import views as auth_views
+
+from disaster import settings
+from . import views
+
+urlpatterns = [
+    path('', views.login_view, name='login'),
+    path('register/', views.register, name='register'),
+    path('logout/', views.logout_view, name='logout'),
+
+    # dashboards
+    path('admin/dashboard/', views.admin_dashboard, name='admin_dashboard'),
+    path('rescue/dashboard/', views.rescue_dashboard, name='rescue_dashboard'),
+    path('user/dashboard/', views.user_dashboard, name='user_dashboard'),
+
+    # admin CRUD examples
+    path('admin/disaster-types/', views.DisasterTypeList.as_view(), name='disastertype_list'),
+    path('admin/disaster-types/add/', views.DisasterTypeCreate.as_view(), name='disastertype_add'),
+    path('admin/disaster-types/<int:pk>/edit/', views.DisasterTypeUpdate.as_view(), name='disastertype_edit'),
+    path('admin/disaster-types/<int:pk>/delete/', views.DisasterTypeDelete.as_view(), name='disastertype_delete'),
+    path('admin/checklists/', views.ChecklistList.as_view(), name='checklist_list'),
+    path('admin/checklists/add/', views.ChecklistCreate.as_view(), name='checklist_add'),
+    path('admin/checklists/<int:pk>/edit/', views.ChecklistUpdate.as_view(), name='checklist_edit'),
+    path('admin/checklists/<int:pk>/delete/', views.ChecklistDelete.as_view(), name='checklist_delete'),
+    # emergency contacts
+    path('admin/contacts/', views.EmergencyContactList.as_view(), name='emergencycontact_list'),
+    path('admin/contacts/add/', views.EmergencyContactCreate.as_view(), name='emergencycontact_add'),
+    path('admin/contacts/<int:pk>/edit/', views.EmergencyContactUpdate.as_view(), name='emergencycontact_edit'),
+    path('admin/contacts/<int:pk>/delete/', views.EmergencyContactDelete.as_view(), name='emergencycontact_delete'),
+    # rescue teams
+    path('admin/rescue-teams/', views.RescueTeamList.as_view(), name='rescueteam_list'),
+    path('admin/rescue-teams/add/', views.RescueTeamCreate.as_view(), name='rescueteam_add'),
+    path('admin/rescue-teams/<int:pk>/edit/', views.RescueTeamUpdate.as_view(), name='rescueteam_edit'),
+    path('admin/rescue-teams/<int:pk>/delete/', views.RescueTeamDelete.as_view(), name='rescueteam_delete'),
+    # camps & notifications
+    path('admin/camps/', views.admin_camp_list, name='admin_camp_list'),
+    path('admin/camps/add/', views.admin_camp_add, name='admin_camp_add'),
+    path('admin/camps/<int:pk>/view/', views.admin_camp_view, name='admin_camp_view'),
+    path('admin/camps/<int:pk>/edit/', views.admin_camp_edit, name='admin_camp_edit'),
+    path('admin/camps/<int:pk>/delete/', views.admin_camp_delete, name='admin_camp_delete'),
+    path('admin/notifications/', views.NotificationList.as_view(), name='notification_list'),
+    path('admin/notifications/add/', views.NotificationCreate.as_view(), name='notification_add'),
+    path('admin/notifications/<int:pk>/edit/', views.NotificationUpdate.as_view(), name='notification_edit'),
+    path('admin/notifications/<int:pk>/delete/', views.NotificationDelete.as_view(), name='notification_delete'),
+    # assignments
+    path('admin/assignments/', views.EmergencyAssignList.as_view(), name='emergencyassign_list'),
+    path('admin/assignments/add/', views.EmergencyAssignCreate.as_view(), name='emergencyassign_add'),
+    # add more admin url patterns similarly...
+
+    # rescue team actions
+    path('rescue/assigned/', views.rescue_assigned_requests, name='rescue_assigned_requests'),
+    path('rescue/update-status/<int:assign_id>/', views.rescue_update_status, name='rescue_update_status'),
+    path('rescue/profile/', views.rescue_profile, name='rescue_profile'),
+    path('rescue/missing/', views.rescue_missing_list, name='rescue_missing_list'),
+    path('rescue/missing/<int:mp_id>/detail/', views.rescue_missing_detail, name='rescue_missing_detail'),
+
+    # user actions
+    path('user/send-request/', views.user_send_request, name='user_send_request'),
+    path('user/requests/', views.user_requests, name='user_requests'),
+    path('user/profile/', views.user_profile, name='user_profile'),
+    # password change (uses built-in views)
+    path('password_change/',
+         auth_views.PasswordChangeView.as_view(
+             template_name='registration/password_change.html'),
+         name='password_change'),
+    path('password_change/done/',
+         auth_views.PasswordChangeDoneView.as_view(
+             template_name='registration/password_change_done.html'),
+         name='password_change_done'),
+    path('user/missing/add/', views.missing_person_create, name='missing_add'),
+    path('user/missing/<int:mp_id>/edit/', views.missing_person_edit, name='missing_edit'),
+    path('user/missing/<int:mp_id>/delete/', views.missing_person_delete, name='missing_delete'),
+    path('user/missing/<int:mp_id>/detail/', views.missing_person_detail, name='missing_detail'),
+    path('user/missing/all/', views.missing_person_all, name='missing_all'),
+
+    # example content pages
+    path('disasters/', views.disaster_list, name='disaster_list'),
+    path('contacts/', views.emergency_contact_list, name='emergencycontact_public'),
+    path('checklists/', views.checklist_list, name='checklist_list_public'),
+    path('notifications/', views.public_notification_list, name='public_notification_list'),
+    path('camps/', views.camp_list, name='camp_list'),
+]
+urlpatterns +=static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT )
